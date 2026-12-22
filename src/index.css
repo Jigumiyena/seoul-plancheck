@@ -1,0 +1,124 @@
+:root {
+  --paper: #f6f2e8;
+  --paper-2: #fffdf8;
+  --ink: #17201c;
+  --ink-soft: #55605a;
+  --line: #e3dccd;
+  --line-strong: #c9c0ac;
+
+  --go: #0d5f38;
+  --go-bg: #e6f4ec;
+  --go-line: #8ecba9;
+
+  --caution: #8a4a07;
+  --caution-bg: #fdf1d9;
+  --caution-line: #e6bf72;
+
+  --closed: #9f1b1b;
+  --closed-bg: #fbe8e5;
+  --closed-line: #e0a19a;
+
+  --accent: #0d4f3c;
+  --accent-soft: #e2efe9;
+  --focus: #1d4ed8;
+
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(23, 32, 28, 0.05), 0 10px 28px rgba(23, 32, 28, 0.06);
+
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo',
+    'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background-color: var(--paper);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 100% -10%, rgba(13, 79, 60, 0.08), transparent 60%),
+    var(--paper);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: rgba(23, 32, 28, 0.06);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
