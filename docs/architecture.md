@@ -119,6 +119,24 @@ Oct 5, Oct 12 and Dec 28.
 | `TOO_LATE_FOR_LAST_ENTRY` | CLOSED | Arrival is after last entry (even if the gate is still open). |
 | `RESTRICTED_OUTSIDE_WINDOW` | CLOSED | Red Zone before 10:00 or after 17:00. |
 
+## Unpublished / notice-based stops — Check first (v3.1.0, P0-01)
+
+`checkStop()` evaluates the confirmed rules first, then `applyNoticeUncertainty()` can only
+downgrade to **CAUTION** — never soften a confirmed closure and never keep a hard verdict on
+unpublished data:
+
+| Data gap | When | Result |
+|---|---|---|
+| `calendar-not-published` | date past `publishedThrough` (Seoul Sky after 2027-01-31) | `HOURS_NOT_PUBLISHED` (Check first — hours not published yet, “may work”) or `HOURS_NOT_PUBLISHED_LATE` (Possible late arrival — projected last entry passed). Never `GO`, never `CLOSED`. |
+| `monthly-closure-notice` | date falls on `closureWeekday` (The Hyundai Seoul, Monday) | `MONTHLY_CLOSURE_NOT_CHECKED` (Check first) — other days keep their published hours + data note. |
+| `seasonal-feature-notice` | any date (Banpo Hangang Park fountain season not announced) | `SEASONAL_FEATURE_NOT_CHECKED` (Check first) — park visit and fountain show kept separate; wording splits in-season (Apr–Oct) vs out of season. |
+
+All four codes map to `issueType: 'data-gap'`, carry `StopCheck.uncertain: true` and a
+`StopConflict.uncertain` flag. They count in `counts.caution` (the top “check first” count).
+**Fix my day never generates a repair candidate for an uncertain conflict** — it leaves the stop
+untouched, records it in `unresolved[]` with a `suggestion` (`FixMyDaySuggestion`: projected time
+or a notice to check) and the UI shows it as *Suggestion (not applied)*.
+
 ## Whole-day checks (v2)
 
 - **Overlap** — for every pair sorted by arrival time, if the later visit starts before the
@@ -196,12 +214,17 @@ exists in the format.
 
 `src/eval/benchmark.ts` runs the 55 itineraries in `src/data/evalItineraries.ts` through:
 
-- **v1 baseline** — `checkStop()` per stop only (same date and holiday set);
-- **v2** — `checkItinerary()` (adds overlaps, transfer buffers, backup re-validation, data notes).
+- **Baseline · Single-place checks** — `checkStop()` per stop only (same date and holiday set; no
+  data-gap check — data-gap verdicts are filtered out of the baseline so its definition stays stable);
+- **Current engine · Whole-day checks** — `checkItinerary()` (adds overlaps, transfer buffers,
+  backup re-validation, data notes and the v3.1 Check first handling for unpublished data).
 
-Measured on 2026-12-22: v1 verdict accuracy **44/55 (80.0%)**, missed issue units **18/45**,
-missed conflict cases **11**; v2 **55/55 (100.0%)**, **0/45** missed, **0** false alarms. The same
-function feeds the in-app Evaluation & transparency panel and `npm run eval`.
+Measured on 2026-12-22 (v3.1.0): Baseline expected-verdict match **44/55**, missed issue units
+**18/45**, missed conflict cases **11**; Current engine **55/55 predefined cases matched**,
+**0/45** missed, **0** false alarms. The panel shows no “100%” claim and adds: *Matched all 55
+predefined itinerary verdicts and detected all 45 expected issues in our internal evaluation.
+These results do not establish real-world accuracy.* The same function feeds the in-app Evaluation
+& transparency panel and `npm run eval`.
 
 ## Data model
 
@@ -213,8 +236,9 @@ Each place (`src/data/places.ts`) has:
   (`SeasonWindow` supports `weekdayOverrides`; `DayWindow` supports `from`/`to` date bounds)
 - `closedWeekdays`, `closedRule` (`strict` | `holidayOpen` | `holidayShift`)
 - `specialClosures[]` (with `planned?: boolean`), `firstMondayClosures`, `temporaryHours[]`,
-  `dataGaps[]` (`lunar-holiday-closure` | `monthly-closure-notice` | `seasonal-feature-notice` |
-  `calendar-not-published` with `publishedThrough`), `fineKrw`
+  `dataGaps[]` (`lunar-holiday-closure` | `monthly-closure-notice` with `closureWeekday` |
+  `seasonal-feature-notice` with `featureMonths` | `calendar-not-published` with `publishedThrough`),
+  `fineKrw`
 - `sourceUrl`, `sourceLabel`, `extraSources[]`, **`verifiedOn`**, `validUntil`, **`caveat`**, `badge`
 - `intentTags`, `alternatives` (curated swap candidates), `suggestedMinutes`, `mapQuery`
 
@@ -246,24 +270,34 @@ ends. They are never conflated.
   DDP Seollal/Chuseok closures, Gwangjang Sunday food alley, N Seoul Tower Plaza vs observatory,
   Seoul Sky 2026→2027 hour switch, Jogyesa/Bongeunsa/Starfield/areas hours, and the three new data
   note types (Seoul Sky calendar, The Hyundai monthly closure, Banpo seasonal fountain).
+- `src/engine/__tests__/v31.test.ts` — 22 tests: P0-01 unpublished Seoul Sky (Check first / Possible
+  late arrival / boundary Jan 31 / counts / Fix my day suggestion only / mixed day), Hyundai Monday
+  monthly closure, Banpo in- and out-of-season Check first, P1-01 holiday-Monday wording, P1-02
+  22 verified transfer pairs (values, scale, provenance, fallback labels, 30-minute Gwangjang →
+  N Seoul Tower Plaza shortfall).
 - `src/engine/__tests__/fixMyDay.test.ts` — 11 tests: holiday demo fix + honest Unresolved and
   day-move suggestion, full Tuesday demo repair, locked 4 PM concierge fix, lockPlace/lockTime/both,
   overlap repair, no-op on a clean day.
 - `src/eval/__tests__/benchmark.test.ts` — 3 tests: 55 cases, v2 exact 55/55, v1 baseline misses
   11 conflict cases / 18 issue units.
-- `src/__tests__/App.test.tsx` — 18 UI tests: user-first hero, sample Wednesday, Tuesday demo,
+- `src/__tests__/App.test.tsx` — 21 UI tests: user-first hero, sample Wednesday, Tuesday demo,
   Tuesday-after-holiday demo, overlap regression, tight-transfer regression, Fix my day with
   Unresolved + day move, concierge lock preservation, P0-03 invalidation counters, undo, time fix,
-  locks, date reset, clear/add, share link round-trip, evaluation panel, receipt.
+  locks, date reset, clear/add, share link round-trip, evaluation panel, P1-03 hero copy, B2B
+  concierge section + honest hypothesis, P0-01 Seoul Sky suggestion flow, receipt, map link.
 
-Run: `npm test` (Vitest, jsdom) → 141 passed. `npm run eval` prints the benchmark.
+Run: `npm test` (Vitest, jsdom) → 166 passed (7 files). `npm run eval` prints the benchmark.
 
 ## Honest limits
 
 - Official Korean public holidays are loaded for **2027 only** (24 verified dates). Temporary
   holidays and election days are not included; other years show a data note.
-- Transfer times between stops are **conservative estimates**, not live routing — labelled as
-  estimates and excluded from live traffic claims.
+- Transfer times between stops are **conservative estimates**, not live routing — 22 high-risk
+  pairs were verified against public map lookups (2026-12-22) and the rest use zone fallbacks
+  labelled *not individually verified*; live traffic is always excluded.
+- Unpublished / notice-based dates can only be **Check first** (Seoul Sky calendar past Jan 31
+  2027, Hyundai Seoul Mondays, Banpo fountain season) — provisional-forecast wording is used and
+  Fix my day suggests instead of changing them.
 - N Seoul Tower's Jan–Mar 2027 observatory closure is a **planned notice** (VisitKorea); the
   museum's 2027 lunar-holiday closures are **not yet published** (data gap). v3 adds data notes
   for The Hyundai Seoul's monthly Monday closure, Banpo's not-yet-announced 2027 fountain season

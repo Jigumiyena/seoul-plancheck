@@ -1482,6 +1482,13 @@
   color: var(--accent);
 }
 
+.unresolved-suggestion {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Vertical time-axis timeline ---------- */
 
 .timeline {
@@ -1795,6 +1802,83 @@
   text-decoration: underline;
   text-underline-offset: 2px;
   min-height: 0;
+}
+
+/* ---------- B2B concierge (honest hypothesis) ---------- */
+
+.b2b {
+  margin-top: 24px;
+}
+
+.b2b-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.b2b-lede {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.b2b-steps {
+  margin-top: 14px;
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .b2b-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.b2b-steps li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.b2b-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.b2b-steps h3 {
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.b2b-steps p {
+  margin-top: 2px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.b2b-honesty {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 0.84rem;
+  color: var(--ink);
 }
 
 /* ---------- Evaluation & transparency panel ---------- */

@@ -334,13 +334,22 @@ describe('Seoul PlanCheck v2 UI', () => {
     render(<App />);
     const panel = screen.getByTestId('evaluation-panel');
     expect(panel).toHaveTextContent(
-      'We tested 55 Seoul itineraries. 18 problems were missed by single-place checks. Seoul PlanCheck v2 caught 45 of 45 expected issues.',
+      'We tested 55 Seoul itineraries. 18 problems were missed by single-place checks. The current whole-day engine caught 45 of 45 expected issues.',
+    );
+    expect(screen.getByTestId('eval-honesty')).toHaveTextContent(
+      'Matched all 55 predefined itinerary verdicts and detected all 45 expected issues in our internal evaluation. These results do not establish real-world accuracy',
     );
     const methodTable = screen.getByTestId('eval-method-table');
-    expect(methodTable).toHaveTextContent('44/55 (80.0%)');
-    expect(methodTable).toHaveTextContent('55/55 (100.0%)');
+    expect(methodTable).toHaveTextContent('Baseline · Single-place checks');
+    expect(methodTable).toHaveTextContent('Current engine · Whole-day checks');
+    expect(methodTable).toHaveTextContent('Expected verdict match');
+    expect(methodTable).toHaveTextContent('44/55');
+    expect(methodTable).toHaveTextContent('55/55 predefined cases matched');
     expect(methodTable).toHaveTextContent('18/45');
     expect(methodTable).toHaveTextContent('0/45');
+    expect(panel.textContent).not.toContain('100.0%');
+    expect(panel.textContent).not.toMatch(/100% accurate/i);
+    expect(panel.textContent).not.toContain('v2 · whole-day check');
 
     const holidayTable = screen.getByTestId('holiday-2027-table');
     expect(holidayTable).toHaveTextContent('2027-03-01');
@@ -351,6 +360,79 @@ describe('Seoul PlanCheck v2 UI', () => {
       'href',
       expect.stringContaining('korea.kr/briefing'),
     );
+  });
+
+  it('P1-03: the hero promises tight transfers that may fail — never "impossible transfers"', () => {
+    render(<App />);
+    const lede = document.querySelector('.hero .lede');
+    expect(lede).toHaveTextContent(
+      'Spot closed attractions, tight transfers and backup plans that may fail. Fix your day without moving the bookings you need to keep.',
+    );
+    expect(document.body).not.toHaveTextContent('impossible transfers');
+  });
+
+  it('B2B concierge section is framed as an honest hypothesis and its button loads the locked 4 PM example', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const section = screen.getByTestId('b2b-section');
+    expect(section).toHaveTextContent('For hotel & guesthouse teams');
+    expect(section).toHaveTextContent("Check a guest's Seoul day before they leave.");
+    expect(section).toHaveTextContent("Load the guest's draft");
+    expect(section).toHaveTextContent('Lock the confirmed reservation');
+    expect(section).toHaveTextContent('One-tap Fix my day');
+    expect(section).toHaveTextContent('Share the #plan= link');
+    const honesty = screen.getByTestId('b2b-honesty');
+    expect(honesty).toHaveTextContent('commercial hypothesis');
+    expect(honesty).toHaveTextContent('#commercial-potential');
+    expect(honesty).toHaveTextContent('No paying customers yet');
+
+    await user.click(screen.getByTestId('b2b-concierge'));
+    expect(screen.getByTestId('date-label')).toHaveTextContent('Tuesday, Jan 5, 2027');
+    expect(screen.getByTestId('lock-time-concierge-4')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('P0-01: Seoul Sky on 2027-02-01 is Check first / Possible late arrival — Fix my day only suggests, never auto-moves', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Clear day' }));
+    fireEvent.change(document.getElementById('visit-date') as HTMLInputElement, {
+      target: { value: '2027-02-01' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Add Lotte World Tower Seoul Sky' }));
+    // 10:00 on an unpublished date → Check first (never a hard Looks good).
+    expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
+    expect(screen.getByTestId('stop-stop-1')).toHaveTextContent('Check first');
+    expect(screen.getByTestId('summary')).toHaveTextContent('0 look good');
+    expect(screen.getByTestId('summary')).toHaveTextContent('1 check first');
+
+    fireEvent.change(screen.getByLabelText('Arrival time at Lotte World Tower Seoul Sky'), {
+      target: { value: '20:15' },
+    });
+    fireEvent.change(screen.getByLabelText('Duration at Lotte World Tower Seoul Sky'), {
+      target: { value: '60' },
+    });
+    expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
+    expect(screen.getByTestId('stop-stop-1')).toHaveTextContent('Possible late arrival');
+    const summary = screen.getByTestId('summary');
+    expect(summary).toHaveTextContent('0 look good');
+    expect(summary).toHaveTextContent('1 check first');
+    expect(summary).toHaveTextContent("0 can't visit");
+    expect(screen.getByTestId('summary-line')).toHaveTextContent(
+      '1 conflict found. 0 fixed. 1 still needs your choice. Plus 1 data note to verify.',
+    );
+
+    await user.click(screen.getByTestId('fix-my-day'));
+    // The stop was NOT silently moved or replaced.
+    expect(screen.getByLabelText('Arrival time at Lotte World Tower Seoul Sky')).toHaveValue('20:15');
+    expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
+    expect(screen.getByTestId('stop-stop-1')).toHaveTextContent('Possible late arrival');
+    expect(screen.getByTestId('fix-notice')).toHaveTextContent('Nothing changed automatically');
+    const unresolved = screen.getByTestId('unresolved-fix-1');
+    expect(unresolved).toHaveTextContent('Possible late arrival');
+    expect(unresolved).toHaveTextContent('Suggestion (not applied)');
+    expect(unresolved).toHaveTextContent('Try 8:00 PM or earlier (projected hours)');
+    expect(screen.getByTestId('fix-summary-fix-1')).toHaveTextContent('1 of 1 places kept');
+    expect(screen.getByTestId('fix-summary-fix-1')).toHaveTextContent('1 unresolved');
   });
 
   it('every stop carries a receipt with a source link, verified date and caveat', () => {

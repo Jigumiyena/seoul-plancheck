@@ -83,7 +83,7 @@ function orderIssues(set: Set<IssueType>): IssueType[] {
   return ISSUE_ORDER.filter((type) => set.has(type));
 }
 
-/** v1 baseline: check each stop on its own (no overlap, transfer, backup or data-gap checks). */
+/** v1 baseline: check each stop on its own (closure, hours, visitor window — no data-gap check). */
 export function predictV1(itinerary: EvalItinerary): PredictedOutcome {
   const holidays = buildHolidaySet(itinerary.date);
   const issues = new Set<IssueType>();
@@ -92,7 +92,9 @@ export function predictV1(itinerary: EvalItinerary): PredictedOutcome {
     if (!place) continue;
     const check = checkStop(place, itinerary.date, stop.start, stop.durationMin, holidays);
     const type = issueTypeForCode(check.code);
-    if (check.verdict !== 'GO' && type) issues.add(type);
+    // The baseline does not check data gaps or unpublished-calendar notices (that is a
+    // whole-day/data feature added by the current engine) — keep its definition stable.
+    if (check.verdict !== 'GO' && type && type !== 'data-gap') issues.add(type);
   }
   return { verdict: issues.size === 0 ? 'valid' : 'invalid', issues: orderIssues(issues) };
 }

@@ -382,6 +382,7 @@ export default function App() {
         headline: item.headline,
         reason: item.reason,
         dayMove: item.dayMove,
+        suggestion: item.suggestion,
       })),
       summary: {
         keptPlaceCount: result.keptPlaceCount,
@@ -400,10 +401,16 @@ export default function App() {
     setRecords((prev) => [...prev, record]);
     setDemoKind('custom');
     invalidateShare();
+    const suggestionOnly =
+      result.changes.length === 0 &&
+      result.unresolved.length > 0 &&
+      result.unresolved.every((item) => Boolean(item.suggestion));
     setFixNotice(
-      result.unresolved.length > 0
-        ? null
-        : 'Fixed in one click — every change was re-checked with the same date and holiday rules.',
+      result.unresolved.length === 0
+        ? 'Fixed in one click — every change was re-checked with the same date and holiday rules.'
+        : suggestionOnly
+          ? `Nothing changed automatically — ${result.unresolved.length === 1 ? '1 stop needs' : `${result.unresolved.length} stops need`} a check before booking. See the suggestion below.`
+          : null,
     );
   }
 
@@ -499,8 +506,8 @@ export default function App() {
           <p className="eyebrow">Check it. Fix it. Keep your Seoul day.</p>
           <h1 id="hero-title">Will your Seoul day actually work?</h1>
           <p className="lede">
-            Catch closed gates, impossible transfers and backup plans that fail — then fix the day in one
-            click, without moving the plans you can&apos;t change.
+            Spot closed attractions, tight transfers and backup plans that may fail. Fix your day without
+            moving the bookings you need to keep.
           </p>
 
           <div className="hero-actions">
@@ -742,6 +749,74 @@ export default function App() {
               Press <strong>Share this day</strong> in the bar above to generate the link for this day.
             </p>
           )}
+        </section>
+
+        <section className="panel b2b" id="for-hotels" aria-labelledby="b2b-title" data-testid="b2b-section">
+          <div className="b2b-head">
+            <div>
+              <p className="section-kicker">For hotel &amp; guesthouse teams</p>
+              <h2 id="b2b-title">Check a guest&apos;s Seoul day before they leave.</h2>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-testid="b2b-concierge"
+              onClick={loadConciergeDemo}
+            >
+              Try the concierge workflow →
+            </button>
+          </div>
+          <p className="b2b-lede">
+            A guest has a fixed 4 PM booking, a museum that&apos;s closed tomorrow, and a plan with too little
+            travel time. Check the conflicts, protect their booking, and share an updated itinerary in one link.
+          </p>
+          <ol className="b2b-steps">
+            <li>
+              <span className="b2b-step-num" aria-hidden="true">
+                1
+              </span>
+              <div>
+                <h3>Load the guest&apos;s draft</h3>
+                <p>Start from the concierge example or add the guest&apos;s own stops — no login, no account.</p>
+              </div>
+            </li>
+            <li>
+              <span className="b2b-step-num" aria-hidden="true">
+                2
+              </span>
+              <div>
+                <h3>Lock the confirmed reservation</h3>
+                <p>Press 🔒 Lock time or Lock place on anything the guest cannot move, like a 4 PM tour.</p>
+              </div>
+            </li>
+            <li>
+              <span className="b2b-step-num" aria-hidden="true">
+                3
+              </span>
+              <div>
+                <h3>One-tap Fix my day</h3>
+                <p>
+                  Time shift → unused verified alternative → honest Unresolved. The locked booking never moves.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className="b2b-step-num" aria-hidden="true">
+                4
+              </span>
+              <div>
+                <h3>Share the #plan= link</h3>
+                <p>One link with zero login and no database — opening it re-checks the day with current rules.</p>
+              </div>
+            </li>
+          </ol>
+          <p className="b2b-honesty" data-testid="b2b-honesty">
+            <strong>Honest status:</strong> this is a commercial hypothesis for{' '}
+            <code>#commercial-potential</code>, not a claim of revenue. The free planner and this concierge
+            workflow are already built into the page. A paid pilot for hotels — guest-house templates, brand
+            name, multilingual notes and managed data updates — is what we want to test with a few properties.
+            No paying customers yet.
+          </p>
         </section>
 
         <PlacePicker usedPlaceIds={usedPlaceIds} onAdd={addPlace} />

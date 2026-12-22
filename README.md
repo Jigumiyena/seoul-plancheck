@@ -2,8 +2,8 @@
 
 **Check it. Fix it. Keep your Seoul day.**
 
-An interactive Seoul itinerary checker that catches closed gates, impossible transfers and backup
-plans that fail — then repairs the whole day in one click **without moving the plans you cannot
+An interactive Seoul itinerary checker that spots closed attractions, tight transfers and backup
+plans that may fail — then repairs the whole day in one click **without moving the plans you cannot
 change**. No login, no backend, no AI at runtime, no paid API: every verdict is deterministic
 TypeScript over a verified static dataset, backed by an official source and the day it was checked.
 
@@ -96,24 +96,56 @@ every P0/P1 defect and adds the top product upgrades:
 5. `Open map ↗`, CSP meta, `amplify.jsonc`, zero paid APIs ($0) and all 40 original v2 eval cases
    are unchanged.
 
+### New in v3.1.0 (52nd ChatGPT review fixes — P0/P1, high-risk transfers, B2B concierge)
+
+1. **P0-01 — an unpublished schedule is never a hard verdict.** Seoul Sky dates after **2027-01-31**
+   (official calendar not published yet) now return **Check first** (inside the projected pattern) or
+   **Possible late arrival** (after the projected last entry) instead of a hard `Looks good` /
+   `Can't visit`. `Fix my day` **never silently moves** such a stop — it leaves it Unresolved with a
+   suggestion (e.g. *Try 8:00 PM or earlier (projected hours)*), and the stop is counted under
+   **check first** in the top summary. The same rule covers **The Hyundai Seoul** (monthly Monday
+   closure notice → Mondays are Check first) and **Banpo Hangang Park** (seasonal fountain notice →
+   Check first, park visit and fountain show kept separate).
+2. **P1-01 — public-holiday Monday wording.** A holiday-exception GO now reads *Open today under the
+   public-holiday exception. Regular weekday visiting hours apply.* — never "tuesday–sunday hours".
+3. **P1-02 — 22 high-risk transfer pairs verified** against public map lookups (Google Maps transit
+   median + 5 min slack, cross-checked with TMAP driving and Kakao walking), stored as a static
+   override table with honest `transferSource` / `estimated` labels. e.g. Gwangjang Market → N Seoul
+   Tower Plaza **20–30 → 30–45 min**, Myeongdong → N Seoul Tower **15–20 → 25–35 min**, Gyeongbokgung →
+   Seoul Sky **35–45 → 45–60 min**, War Memorial → MMCA **25–30 → 30–45 min**, Plaza → Observatory
+   **2–5 → 10–15 min**. Runtime APIs: 0. See [`docs/transfer-verification.md`](docs/transfer-verification.md).
+4. **P1-03 — honest hero copy:** *Spot closed attractions, tight transfers and backup plans that may
+   fail. Fix your day without moving the bookings you need to keep.*
+5. **Evaluation panel wording:** **Baseline · Single-place checks** vs **Current engine · Whole-day
+   checks**, **55/55 predefined cases matched** — no more "100.0%" claim, plus the explicit note that
+   these internal results do not establish real-world accuracy.
+6. **B2B concierge section — For hotel & guesthouse teams** (load a guest's draft → lock the confirmed
+   reservation → one-tap Fix my day → share the `#plan=` link, zero login) framed as an honest
+   commercial hypothesis for `#commercial-potential` (no revenue, no paying customers yet).
+7. **166 automated tests** (22 new v3.1 engine tests + 3 new UI tests).
+
 ## Measured evaluation (55 hand-verified itineraries)
 
 Run `npm run eval` (also shown live in the app's Evaluation panel, computed at runtime):
 
-| Method | Verdict accuracy | Exact answer key | Missed conflict cases | Missed issue units | False alarms |
+| Method | Expected verdict match | Exact answer key | Missed conflict cases | Missed issue units | False alarms |
 |---|---|---|---|---|---|
-| v1 · single-place check | **44/55 (80.0%)** | 37/55 | 11 | **18/45** | 0 |
-| v2 · whole-day check | **55/55 (100.0%)** | 55/55 | 0 | **0/45** | 0 |
+| Baseline · Single-place checks | 44/55 | 37/55 | 11 | **18/45** | 0 |
+| Current engine · Whole-day checks | **55/55 predefined cases matched** | 55/55 | 0 | **0/45** | 0 |
 
-> We tested 55 Seoul itineraries. **18 problems** were missed by single-place checks. Seoul
-> PlanCheck v2 caught **45 of 45** expected issues.
+> We tested 55 Seoul itineraries. **18 problems** were missed by single-place checks. The current
+> whole-day engine caught **45 of 45** expected issues.
+>
+> Matched all 55 predefined itinerary verdicts and detected all 45 expected issues in our internal
+> evaluation. **These results do not establish real-world accuracy.**
 
 The 55 cases (groups: valid 8, closure & holiday 8, last entry & hours 6, Bukchon Red Zone 4,
 overlap & transfer 6, backup failure 4, data gap & planned notice 4, v3 new places 15) were
-written by hand from official sources on 2026-12-22. The v1 baseline checks each place on its own
-with the same date and holiday set (verdict accuracy 44/55, misses overlap/transfer, backup and
-data-note issue units); v2 adds overlap detection, conservative transfer buffers, backup-plan
-re-validation and data notes. **141 automated tests** prove code stability; this 55-itinerary
+written by hand from official sources on 2026-12-22. The Baseline checks each place on its own
+with the same date and holiday set (expected verdict match 44/55, misses overlap/transfer, backup and
+data-note issue units — it does not check data gaps); the current whole-day engine adds overlap
+detection, conservative transfer buffers, backup-plan re-validation, data notes and Check first
+handling for unpublished hours. **166 automated tests** prove code stability; this 55-itinerary
 benchmark is the evidence of usefulness — and the two numbers are kept separate.
 
 ## The demos (one click each)
@@ -152,7 +184,10 @@ benchmark is the evidence of usefulness — and the two numbers are kept separat
    substitute May 3, Buddha's Birthday May 13, Chuseok Sep 14–16, substitute holidays Oct 4, Oct 11,
    Dec 27, …). Dates outside 2027 are flagged as **Holiday data: 2027 only**.
 5. **Data honesty** — each place carries `verifiedOn`, `sourceUrl`, `caveat`; planned notices and
-   unpublished lunar closures are surfaced as data notes rather than guessed.
+   unpublished lunar closures are surfaced as data notes rather than guessed. Unpublished / notice-
+   based dates (Seoul Sky calendar past Jan 31 2027, Hyundai Seoul Mondays, Banpo fountain season)
+   can only be **Check first** — never a hard `Looks good` or `Can’t visit` — and Fix my day offers
+   a suggestion instead of changing them.
 6. **Share** — `#plan=` fragment with date, place IDs, times, durations and lock bits only.
 
 ## The 32 verified places (all with `verifiedOn`, `sourceUrl`, `caveat`)
@@ -223,33 +258,35 @@ No API keys, no `.env`, no backend. Needs **Node.js 22+** (built and tested with
 ```bash
 npm install
 npm run dev        # local dev server (Vite)
-npm test           # Vitest: 141 tests (66 engine + 22 v2 engine + 21 v3 engine + 11 Fix my day + 3 eval + 18 UI)
-npm run eval       # 55-itinerary benchmark (prints the measured v1 vs v2 table)
+npm test           # Vitest: 166 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 21 UI)
+npm run eval       # 55-itinerary benchmark (prints the measured Baseline vs Current engine table)
 npm run build      # tsc -b && vite build → dist/
 npm run preview    # preview the production build
 npm run lint       # oxlint
 ```
 
-### Measured test output (2026-12-22)
+### Measured test output (2026-12-22, v3.1.0)
 
 ```text
 ✓ src/engine/__tests__/engine.test.ts (66 tests)
 ✓ src/engine/__tests__/v2.test.ts (22 tests)
 ✓ src/engine/__tests__/v3.test.ts (21 tests)
+✓ src/engine/__tests__/v31.test.ts (22 tests)
 ✓ src/engine/__tests__/fixMyDay.test.ts (11 tests)
 ✓ src/eval/__tests__/benchmark.test.ts (3 tests)
-✓ src/__tests__/App.test.tsx (18 tests)
-Test Files  6 passed (6)
-Tests       141 passed (141)
+✓ src/__tests__/App.test.tsx (21 tests)
+Test Files  7 passed (7)
+Tests       166 passed (166)
 npm run lint  → 0 warnings, 0 errors
-npm run build → dist/assets/index-*.js 377.65 kB (gzip 111.21 kB) · CSS 27.30 kB (gzip 5.80 kB)
+npm run build → dist/assets/index-*.js 392.13 kB (gzip 114.70 kB) · CSS 28.31 kB (gzip 5.92 kB)
+npm run verify:dist → 21/21 PASS (app-version 3.1.0)
 ```
 
 `npm run eval`:
 
 ```text
-v1 verdict accuracy: 44/55 (80.0%) · missed issue units 18/45
-v2 verdict accuracy: 55/55 (100.0%) · missed issue units 0/45
+Baseline · single-place checks: expected verdict match 44/55 · missed issue units 18/45
+Current engine · whole-day checks: 55/55 predefined cases matched · missed issue units 0/45
 ```
 
 ## Architecture
@@ -262,15 +299,15 @@ React 19 + Vite 8 + TypeScript 7 (static SPA, no backend)
    │    ├─ checkPlace.ts       closure rules, holiday shift, window, last entry
    │    ├─ suggestSwaps.ts     time fix · re-validated unused alternatives · next open day
    │    ├─ checkItinerary.ts   counts · overlaps · transfer buffers · backup failure · data notes
-   │    ├─ fixMyDay.ts         locked, minimal-change whole-day repair (bounded search)
+   │    ├─ fixMyDay.ts         locked, minimal-change whole-day repair (bounded search); suggestions for uncertain stops
    │    └─ sharePlan.ts        #plan= encode/decode + strict validation (zero DB)
    ├─ src/data/
    │    ├─ places.ts           32 verified places (static, bundled)
-   │    ├─ transferTimes.ts    conservative transfer estimates (clearly labelled)
+   │    ├─ transferTimes.ts    22 verified high-risk pairs + zone fallback (clearly labelled)
    │    ├─ holidays2027.ts     official 2027 holidays + sources + verification date
    │    ├─ itinerary.ts        sample · Tuesday · Tuesday-after-holiday · concierge examples
    │    └─ evalItineraries.ts  55 hand-verified evaluation itineraries + answer key
-   ├─ src/eval/benchmark.ts    v1 vs v2 measured benchmark (used by npm run eval and the UI panel)
+   ├─ src/eval/benchmark.ts    Baseline vs Current engine measured benchmark (used by npm run eval and the UI panel)
    └─ src/components/          Timeline · BeforeAfter · Receipt · PlacePicker ·
                                EvaluationPanel · HowItWorks
 ```
@@ -282,7 +319,8 @@ React 19 + Vite 8 + TypeScript 7 (static SPA, no backend)
   `dist/` deployment; default `https://seoul-plancheck.amplify.app` domain. No database, auth, S3,
   Route 53, CloudWatch or Bedrock resources.
 - Deeper notes: [`docs/architecture.md`](docs/architecture.md) · [`docs/costs.md`](docs/costs.md) ·
-  [`docs/data-sources.md`](docs/data-sources.md) · [`docs/deploy-readiness.md`](docs/deploy-readiness.md).
+  [`docs/data-sources.md`](docs/data-sources.md) · [`docs/deploy-readiness.md`](docs/deploy-readiness.md) ·
+  [`docs/transfer-verification.md`](docs/transfer-verification.md).
 
 ## Zero-cost structure
 
@@ -320,14 +358,17 @@ for the CDN cache/purge behaviour. Read the notes in
 
 - **2027 only.** Official Korean public holidays are loaded for 2027 (24 verified dates). Other
   years show a *Holiday data: 2027 only* note; temporary holidays and election days are not included.
-- **Transfer times are estimates.** Conservative buffers from the Seoul subway map, walking
-  distance and known links between 32 places in 12 planning zones (e.g. 10–15 min Gyeongbokgung
-  → Bukchon, 20–30 min Jongno → Namsan, 10 min Seoul Forest → Seongsu-dong). Live traffic,
-  delays and real-time routing are **not** included.
-- **Unpublished details are data notes, not guesses.** The Hyundai Seoul closes one Monday a
-  month (date posted only for the current month), Banpo's Rainbow Fountain runs seasonally (2027
-  dates not announced), Seoul Sky's calendar is posted about a month ahead (through Jan 31, 2027
-  when checked) — each shows a data note.
+- **Transfer times are estimates.** Conservative buffers: 22 high-risk pairs were verified against
+  public map lookups on 2026-12-22 (Google Maps transit median + 5 min slack, cross-checked with TMAP
+  driving and Kakao walking — e.g. 10–15 min Gyeongbokgung → Bukchon, 30–45 min Gwangjang Market →
+  N Seoul Tower Plaza, 45–60 min Gyeongbokgung → Seoul Sky); the remaining pairs use the planning-zone
+  fallback and are labelled `not individually verified`. Live traffic, delays and real-time routing
+  are **not** included. Details: [`docs/transfer-verification.md`](docs/transfer-verification.md).
+- **Unpublished details become Check first, not guesses.** Seoul Sky's calendar is posted about a
+  month ahead (through Jan 31, 2027 when checked): later dates return **Check first** / **Possible late
+  arrival**, and Fix my day only suggests (never auto-moves them). The Hyundai Seoul closes one Monday
+  a month (posted monthly → Mondays are Check first); Banpo's Rainbow Fountain runs seasonally (2027
+  dates not announced → Check first, park visit and fountain show kept separate).
 - **Planned notices are not certainties.** N Seoul Tower's Jan–Mar 2027 closure comes from a
   VisitKorea planned notice and is flagged as such; the museum's 2027 Seollal/Chuseok closure dates
   are not yet published and are flagged as data gaps.
@@ -340,9 +381,11 @@ for the CDN cache/purge behaviour. Read the notes in
 
 ## Competition notes
 
-- Category: **`#commercial-potential`** — a free safety check that can later connect to optional,
-  clearly disclosed tour bookings for Korea Travel Hacks; affiliate links are intentionally **off**
-  in this build.
+- Category: **`#commercial-potential`** — a free safety check for travellers, plus a **concierge
+  workflow for hotel & guesthouse teams** (load a guest's draft → lock the confirmed reservation →
+  one-tap Fix my day → share the `#plan=` link with zero login). This is an **honest commercial
+  hypothesis / pilot workflow**, not revenue: there are no paying customers yet. Affiliate links are
+  intentionally **off** in this build.
 - Demo video and the AWS Builder Center article are prepared separately and **not submitted** as
   of this commit.
 - Built for the **AWS Amplify Your Ideas** competition. Not affiliated with any venue.

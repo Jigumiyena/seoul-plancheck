@@ -55,10 +55,10 @@ describe('55-itinerary public evaluation', () => {
       })),
     );
     console.log(
-      `v1 verdict accuracy: ${result.v1.verdictCorrect}/${result.total} (${(result.v1.verdictAccuracy * 100).toFixed(1)}%) · missed issue units ${result.v1.missedIssueCount}/${result.v1.expectedIssueCount}`,
+      `Baseline · single-place checks: expected verdict match ${result.v1.verdictCorrect}/${result.total} · missed issue units ${result.v1.missedIssueCount}/${result.v1.expectedIssueCount}`,
     );
     console.log(
-      `v2 verdict accuracy: ${result.v2.verdictCorrect}/${result.total} (${(result.v2.verdictAccuracy * 100).toFixed(1)}%) · missed issue units ${result.v2.missedIssueCount}/${result.v2.expectedIssueCount}`,
+      `Current engine · whole-day checks: ${result.v2.verdictCorrect}/${result.total} predefined cases matched · missed issue units ${result.v2.missedIssueCount}/${result.v2.expectedIssueCount}`,
     );
     expect(result.v1.verdictCorrect).toBe(44);
     expect(result.v1.missedIssueCount).toBeGreaterThan(0);

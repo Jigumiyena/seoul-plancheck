@@ -995,7 +995,8 @@ export const PLACES: Place[] = [
       {
         type: 'monthly-closure-notice',
         headline: 'The Hyundai Seoul closes one Monday a month — date posted monthly',
-        message: "VisitKorea lists a closed day \"once a month on Mondays\". The store posts only the current month's closed day on its website; the date is not fixed to a particular week and future months are not announced yet. Check the homepage before you go.",
+        message: "VisitKorea lists a closed day \"once a month on Mondays\". The store posts only the current month's closed day on its website; the date is not fixed to a particular week and future months are not announced yet. Check the homepage before you go. Mondays are marked Check first until that month's closed day is posted.",
+        closureWeekday: 1,
       },
     ],
     sourceUrl: 'https://www.ehyundai.com/DP/lang/en/DP000014.do?branchCd=B00140000',
@@ -1061,7 +1062,8 @@ export const PLACES: Place[] = [
       {
         type: 'seasonal-feature-notice',
         headline: 'Rainbow Fountain runs seasonally — 2027 dates not announced',
-        message: 'The Moonlight Rainbow Fountain runs only in season (the official Hangang Park page lists April–October; the 2026 season ran March 15–October 31 per VisitSeoul). The 2027 season dates and show times are not announced yet. Shows are cancelled for rain, strong wind or muddy water. The park itself is open 24 hours.',
+        message: 'The Moonlight Rainbow Fountain runs only in season (the official Hangang Park page lists April–October; the 2026 season ran March 15–October 31 per VisitSeoul). The 2027 season dates and show times are not announced yet. Shows are cancelled for rain, strong wind or muddy water. The park itself is open 24 hours — the app keeps the park visit and the fountain show separate and marks the stop Check first until the season is announced.',
+        featureMonths: [4, 5, 6, 7, 8, 9, 10],
       },
     ],
     sourceUrl: 'https://hangang.seoul.go.kr/www/contents/663.do?mid=463',

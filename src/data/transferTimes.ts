@@ -11,15 +11,175 @@
  * `minutes` = the conservative minimum gap the schedule must leave.
  * `low`     = the optimistic end of the published range label.
  *
+ * Two layers (v3.1.0):
+ *  1. VERIFIED_TRANSFERS — 22 high-risk pairs (hill / river-crossing /
+ *     cross-district / same-complex) checked against public map sources on
+ *     2026-12-22: the median of 6 Google Maps public-transit door-to-door
+ *     itineraries (Wed 2027-01-13 14:00 KST departure) + 5 min boarding slack,
+ *     rounded up to 5 min; TMAP traffic-predicted driving and Kakao Map
+ *     walking were recorded as cross-checks. These pairs win over everything
+ *     else and carry a `verified-pair` transferSource. Runtime APIs = 0 — the
+ *     results are stored statically in this file.
+ *  2. The planning-zone table (12 zones) and short-walk pair overrides — a
+ *     fallback for the remaining pairs, labelled as not individually verified.
+ *
  * The zone for each place is its planning district (the `area` field on the
- * place data names the official gu). Pair overrides are used only where the
- * two stops are a short walk apart.
+ * place data names the official gu).
  */
 
-import type { TransferEstimate } from '../engine/types';
+import type { TransferEstimate, TransferSourceKind } from '../engine/types';
 
 export const TRANSFER_BASIS =
   'Estimated from Seoul subway map and walking distance — live traffic is not included.';
+
+export const TRANSFER_VERIFIED_ON = '2026-12-22';
+
+export const TRANSFER_VERIFICATION_METHOD =
+  'Google Maps public-transit door-to-door itineraries (6 alternatives, Wed 2027-01-13 14:00 KST departure) → median + 5 min boarding slack, rounded up to 5 min; TMAP traffic-predicted driving and Kakao Map walking for the same weekday afternoon as cross-checks.';
+
+export interface VerifiedTransfer {
+  /** Conservative minimum buffer (high end) the schedule must leave. */
+  minutes: number;
+  /** Optimistic end of the published range label. */
+  low: number;
+  /** Measured evidence (public map lookups, 2026-12-22). */
+  evidence: string;
+}
+
+/**
+ * High-risk pairs only (22 — deliberately not the 496-pair matrix).
+ * Key = two place ids sorted alphabetically and joined with `|`.
+ * Selected because they climb Namsan, cross the Han River or hop across
+ * districts where the zone fallback was measured to be too optimistic.
+ */
+export const VERIFIED_TRANSFERS: Record<string, VerifiedTransfer> = {
+  // ---- P0 pairs named in the review ----
+  // Gwangjang Market ↔ N Seoul Tower Plaza: bus 140 + 13 min uphill walk, or line 2 → shuttle.
+  'gwangjang-market|n-seoul-tower-plaza': {
+    minutes: 45,
+    low: 30,
+    evidence: 'Google Maps transit 28–43 min (median 36) + 5 slack · TMAP driving 21 min · Kakao walking 78 min',
+  },
+  // Myeongdong ↔ N Seoul Tower (observatory & plaza): Namsan shuttle 01A from Chungmuro side.
+  'myeongdong-night-market|n-seoul-tower': {
+    minutes: 35,
+    low: 25,
+    evidence: 'Google Maps transit 22–34 min (median 30) + 5 slack · TMAP driving 13 min · Kakao walking 55 min',
+  },
+  'myeongdong-night-market|n-seoul-tower-plaza': {
+    minutes: 35,
+    low: 25,
+    evidence: 'Google Maps transit 22–34 min (median 30) + 5 slack · TMAP driving 13 min · Kakao walking 55 min',
+  },
+  // Gyeongbokgung ↔ Seoul Sky (Jongno → Jamsil, line 3 + line 2).
+  'gyeongbokgung|seoul-sky': {
+    minutes: 60,
+    low: 45,
+    evidence: 'Google Maps transit 48–79 min (median 54) + 5 slack · TMAP driving 52 min · Kakao walking 250 min',
+  },
+  // Hongdae ↔ Seoul Sky (Mapo → Jamsil, line 2).
+  'hongdae-yeonnam|seoul-sky': {
+    minutes: 50,
+    low: 35,
+    evidence: 'Google Maps transit 44–60 min (median 44) + 5 slack · TMAP driving 50 min · Kakao walking 318 min',
+  },
+  // War Memorial ↔ MMCA Seoul (Yongsan → Samcheong-dong, bus 151).
+  'mmca-seoul|war-memorial-of-korea': {
+    minutes: 45,
+    low: 30,
+    evidence: 'Google Maps transit 31–42 min (median 36) + 5 slack · TMAP driving 21 min · Kakao walking 92 min',
+  },
+  // ---- Same-complex pair: the review asked to check the 2–5 min claim ----
+  // N Seoul Tower Plaza (1F–4F) → Observatory entrance is at Plaza 5F + lift queue.
+  'n-seoul-tower|n-seoul-tower-plaza': {
+    minutes: 15,
+    low: 10,
+    evidence: 'Same tower complex: walk to the Plaza 5F observatory entrance + lift queue (visitor reports: 15–30 min at sunset/weekends) — no transit route exists',
+  },
+  // ---- P1 pairs named in the review ----
+  // MMCA Seoul ↔ Seoul Museum of History: 1.8 km — the walking route alone is 29 min.
+  'mmca-seoul|seoul-museum-of-history': {
+    minutes: 35,
+    low: 20,
+    evidence: 'Google Maps transit 23–37 min (median 26) + 5 slack · Kakao walking 29 min (1.8 km) · TMAP driving 15 min',
+  },
+  // Seongsu ↔ The Hyundai Seoul (Seongdong → Yeouido, line 2 + line 5).
+  'seongsu-dong|the-hyundai-seoul': {
+    minutes: 55,
+    low: 40,
+    evidence: 'Google Maps transit 39–56 min (median 46) + 5 slack · TMAP driving 39 min · Kakao walking 238 min',
+  },
+  // Seoul Forest ↔ Banpo Hangang Park (Seongdong → Seocho, bus 148 + riverside walk).
+  'banpo-hangang-park|seoul-forest': {
+    minutes: 60,
+    low: 45,
+    evidence: 'Google Maps transit 43–57 min (median 52) + 5 slack · TMAP driving 18 min · Kakao walking 98 min',
+  },
+  // Seoul Station ↔ main attractions (4 pairs).
+  'gyeongbokgung|seoul-station-arex': {
+    minutes: 35,
+    low: 20,
+    evidence: 'Google Maps transit 24–32 min (median 29) + 5 slack · TMAP driving 26 min · Kakao walking 55 min',
+  },
+  'n-seoul-tower-plaza|seoul-station-arex': {
+    minutes: 35,
+    low: 20,
+    evidence: 'Google Maps transit 21–33 min (median 29) + 5 slack · TMAP driving 13 min · Kakao walking 69 min',
+  },
+  'gwangjang-market|seoul-station-arex': {
+    minutes: 25,
+    low: 10,
+    evidence: 'Google Maps transit 13–26 min (median 17) + 5 slack · TMAP driving 33 min · Kakao walking 61 min',
+  },
+  'hongdae-yeonnam|seoul-station-arex': {
+    minutes: 30,
+    low: 15,
+    evidence: 'Google Maps transit 18–33 min (median 23) + 5 slack · TMAP driving 28 min · Kakao walking 82 min',
+  },
+  // Bukchon ↔ Namsan (2 pairs).
+  'bukchon-red-zone|n-seoul-tower-plaza': {
+    minutes: 50,
+    low: 35,
+    evidence: 'Google Maps transit 40–49 min (median 43) + 5 slack · TMAP driving 23 min · Kakao walking 88 min',
+  },
+  'bukchon-red-zone|namsan-cable-car': {
+    minutes: 45,
+    low: 30,
+    evidence: 'Google Maps transit 34–38 min (median 37) + 5 slack · TMAP driving 21 min · Kakao walking 54 min',
+  },
+  // Gwangjang Market ↔ Jamsil (Seoul Sky).
+  'gwangjang-market|seoul-sky': {
+    minutes: 40,
+    low: 30,
+    evidence: 'Google Maps transit 35–62 min (median 35) + 5 slack · TMAP driving 44 min · Kakao walking 207 min',
+  },
+  // ---- Other cross-district / river-crossing pairs ----
+  'ddp|seoul-sky': {
+    minutes: 35,
+    low: 20,
+    evidence: 'Google Maps transit 26–53 min (median 26) + 5 slack · TMAP driving 42 min · Kakao walking 184 min',
+  },
+  'gyeongbokgung|the-hyundai-seoul': {
+    minutes: 50,
+    low: 35,
+    evidence: 'Google Maps transit 35–58 min (median 45) + 5 slack · TMAP driving 33 min · Kakao walking 132 min',
+  },
+  'itaewon|myeongdong-night-market': {
+    minutes: 35,
+    low: 20,
+    evidence: 'Google Maps transit 18–32 min (median 26) + 5 slack · TMAP driving 20 min · Kakao walking 78 min',
+  },
+  'n-seoul-tower-plaza|seoul-sky': {
+    minutes: 65,
+    low: 50,
+    evidence: 'Google Maps transit 52–68 min (median 57) + 5 slack · TMAP driving 40 min · Kakao walking 224 min',
+  },
+  'gwangjang-market|hongdae-yeonnam': {
+    minutes: 35,
+    low: 20,
+    evidence: 'Google Maps transit 16–38 min (median 26; subway line 2 about 24 min) + 5 slack · TMAP driving 43 min · Kakao walking 127 min',
+  },
+};
 
 type Zone =
   | 'jongno'
@@ -77,7 +237,7 @@ interface Range {
   low: number;
 }
 
-/** Specific, well-known pairs get a tighter estimate than the zone fallback. */
+/** Short-walk pairs that are not in the verified table get a tighter estimate than the zone fallback. */
 const PAIR_OVERRIDES: Record<string, Range> = {
   // Jongno palace / Bukchon cluster
   'bukchon-red-zone|gyeongbokgung': { minutes: 15, low: 10 },
@@ -110,7 +270,6 @@ const PAIR_OVERRIDES: Record<string, Range> = {
   'deoksugung|seoul-museum-of-history': { minutes: 10, low: 5 },
   'gyeongbokgung|seoul-museum-of-history': { minutes: 15, low: 10 },
   'seoul-museum-of-history|sungnyemun': { minutes: 15, low: 10 },
-  'n-seoul-tower|n-seoul-tower-plaza': { minutes: 5, low: 2 },
   'n-seoul-tower-plaza|namsan-cable-car': { minutes: 15, low: 10 },
   'n-seoul-tower-plaza|namsangol-hanok-village': { minutes: 20, low: 15 },
   'cafe-dalgang|n-seoul-tower-plaza': { minutes: 20, low: 15 },
@@ -120,7 +279,6 @@ const PAIR_OVERRIDES: Record<string, Range> = {
   'seoul-sky|starfield-library': { minutes: 20, low: 15 },
   'seongsu-dong|seoul-forest': { minutes: 10, low: 5 },
   'myeongdong-night-market|namsan-cable-car': { minutes: 20, low: 15 },
-  'myeongdong-night-market|n-seoul-tower-plaza': { minutes: 25, low: 20 },
   'deoksugung|myeongdong-night-market': { minutes: 15, low: 10 },
   'myeongdong-night-market|sungnyemun': { minutes: 15, low: 10 },
   'itaewon|namsan-cable-car': { minutes: 25, low: 20 },
@@ -210,6 +368,10 @@ function zonePairKey(a: Zone, b: Zone): string {
   return [a, b].sort().join('|');
 }
 
+function rangeLabelOf(range: Range): string {
+  return range.low === range.minutes ? `${range.minutes} min` : `${range.low}–${range.minutes} min`;
+}
+
 export function getTransferEstimate(fromPlaceId: string, toPlaceId: string): TransferEstimate {
   if (fromPlaceId === toPlaceId) {
     return {
@@ -217,24 +379,61 @@ export function getTransferEstimate(fromPlaceId: string, toPlaceId: string): Tra
       rangeLabel: '0 min',
       estimated: true,
       basis: 'Same place.',
+      transferSource: 'same-place',
+      transferSourceNote: 'Same place.',
     };
   }
-  const override = PAIR_OVERRIDES[pairKey(fromPlaceId, toPlaceId)];
+
+  const key = pairKey(fromPlaceId, toPlaceId);
+
+  // 1. Verified high-risk pairs (measured 2026-12-22, stored statically).
+  const verified = VERIFIED_TRANSFERS[key];
+  if (verified) {
+    return {
+      minutes: verified.minutes,
+      rangeLabel: rangeLabelOf(verified),
+      estimated: true,
+      basis: `Verified high-risk pair (checked ${TRANSFER_VERIFIED_ON} from public map lookups; ${verified.evidence}). Live traffic is not included — still an estimate.`,
+      transferSource: 'verified-pair',
+      transferSourceNote: `Verified ${TRANSFER_VERIFIED_ON} · ${verified.evidence}`,
+    };
+  }
+
+  // 2. Short-walk override, then 3. planning-zone fallback.
+  const override = PAIR_OVERRIDES[key];
   const zoneA = PLACE_ZONE[fromPlaceId];
   const zoneB = PLACE_ZONE[toPlaceId];
   let range: Range;
+  let transferSource: TransferSourceKind;
+  let transferSourceNote: string;
+
   if (override) {
     range = override;
+    transferSource = 'pair-override';
+    transferSourceNote = 'Short-walk pair override (not individually verified).';
+  } else if (zoneA && zoneB && zoneA === zoneB) {
+    range = SAME_ZONE_FALLBACK;
+    transferSource = 'same-zone-fallback';
+    transferSourceNote = 'Same-zone fallback (not individually verified).';
   } else if (zoneA && zoneB) {
-    range = zoneA === zoneB ? SAME_ZONE_FALLBACK : (ZONE_PAIRS[zonePairKey(zoneA, zoneB)] ?? UNKNOWN_PAIR_FALLBACK);
+    range = ZONE_PAIRS[zonePairKey(zoneA, zoneB)] ?? UNKNOWN_PAIR_FALLBACK;
+    transferSource = ZONE_PAIRS[zonePairKey(zoneA, zoneB)] ? 'zone-fallback' : 'unknown-fallback';
+    transferSourceNote = transferSource === 'zone-fallback'
+      ? 'Planning-zone fallback (not individually verified).'
+      : 'Unknown-pair fallback (not individually verified).';
   } else {
     range = UNKNOWN_PAIR_FALLBACK;
+    transferSource = 'unknown-fallback';
+    transferSourceNote = 'Unknown-pair fallback (not individually verified).';
   }
+
   return {
     minutes: range.minutes,
-    rangeLabel: range.low === range.minutes ? `${range.minutes} min` : `${range.low}–${range.minutes} min`,
+    rangeLabel: rangeLabelOf(range),
     estimated: true,
-    basis: TRANSFER_BASIS,
+    basis: `${TRANSFER_BASIS} ${transferSourceNote}`,
+    transferSource,
+    transferSourceNote,
   };
 }
 

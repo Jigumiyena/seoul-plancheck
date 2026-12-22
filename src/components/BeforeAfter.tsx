@@ -116,6 +116,15 @@ export function BeforeAfter({ records, statuses, onUndoLast }: BeforeAfterProps)
                           <span aria-hidden="true">↷</span> Day move suggestion: {item.dayMove.headline}
                         </p>
                       ) : null}
+                      {item.suggestion ? (
+                        <p
+                          className="unresolved-suggestion"
+                          data-testid={`unresolved-suggestion-${item.conflictId}`}
+                        >
+                          <span aria-hidden="true">💡</span> Suggestion (not applied):{' '}
+                          <strong>{item.suggestion.headline}</strong> {item.suggestion.detail}
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

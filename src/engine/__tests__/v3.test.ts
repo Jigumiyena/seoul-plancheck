@@ -198,13 +198,21 @@ describe('v3 closures, holiday rules & last entry', () => {
     for (const id of ['ikseon-dong', 'seoul-forest', 'seongsu-dong', 'hongdae-yeonnam', 'myeongdong-night-market', 'itaewon']) {
       expect(check(id, '2027-01-11', '03:00', 30).verdict, id).toBe('GO');
     }
-    expect(check('banpo-hangang-park', '2027-02-10', '23:30', 30).verdict).toBe('GO');
+    // v3.1 P0-01: Banpo is an always-open park, but the seasonal fountain notice means
+    // the stop is Check first (never a hard Looks good) until the 2027 season is announced.
+    const banpo = check('banpo-hangang-park', '2027-02-10', '23:30', 30);
+    expect(banpo.verdict).toBe('CAUTION');
+    expect(banpo.code).toBe('SEASONAL_FEATURE_NOT_CHECKED');
   });
 
   it('maps the new non-GO codes to the right issue categories', () => {
     expect(issueTypeForCode('CLOSED_SPECIAL')).toBe('closed');
     expect(issueTypeForCode('TOO_LATE_FOR_LAST_ENTRY')).toBe('hours');
     expect(issueTypeForCode('TOO_EARLY')).toBe('hours');
+    expect(issueTypeForCode('HOURS_NOT_PUBLISHED')).toBe('data-gap');
+    expect(issueTypeForCode('HOURS_NOT_PUBLISHED_LATE')).toBe('data-gap');
+    expect(issueTypeForCode('MONTHLY_CLOSURE_NOT_CHECKED')).toBe('data-gap');
+    expect(issueTypeForCode('SEASONAL_FEATURE_NOT_CHECKED')).toBe('data-gap');
   });
 });
 
@@ -236,13 +244,15 @@ describe('v3 data notes — never guess an unpublished closure or calendar', () 
     expect(result.issueTypes).toEqual(['data-gap']);
   });
 
-  it('Banpo Hangang Park: carries the seasonal-fountain data note while the park stays open', () => {
+  it('Banpo Hangang Park: seasonal-fountain notice keeps the stop Check first (park visit ≠ fountain show)', () => {
     const result = checkItinerary(
       [{ id: 'b1', placeId: 'banpo-hangang-park', start: '19:00', durationMin: 60 }],
       '2027-05-15',
       H('2027-05-15'),
     );
-    expect(result.results[0].check.verdict).toBe('GO');
+    expect(result.results[0].check.verdict).toBe('CAUTION');
+    expect(result.results[0].check.code).toBe('SEASONAL_FEATURE_NOT_CHECKED');
+    expect(result.results[0].check.uncertain).toBe(true);
     expect(result.dataWarnings.map((w) => w.code)).toEqual(['SEASONAL_FEATURE_NOTICE']);
     expect(result.issueTypes).toEqual(['data-gap']);
   });

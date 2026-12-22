@@ -27,6 +27,13 @@ export interface FixSummary {
   stopCount: number;
 }
 
+export interface FixSuggestion {
+  kind: 'time' | 'check-calendar' | 'check-notice';
+  headline: string;
+  detail: string;
+  start?: string;
+}
+
 export interface FixUnresolved {
   conflictId: string;
   kind: 'stop' | 'overlap' | 'transfer';
@@ -34,6 +41,7 @@ export interface FixUnresolved {
   headline: string;
   reason: string;
   dayMove?: { date: string; start: string; headline: string };
+  suggestion?: FixSuggestion;
 }
 
 /** One user action (a single Smart Swap apply, a day move, or one Fix my day click). */

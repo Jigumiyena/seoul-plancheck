@@ -92,12 +92,20 @@ Oct 12, Dec 28) and the day after Seollal (Feb 10) close all four palaces.
 
 ## Transfer-time estimates (not live traffic)
 
-`src/data/transferTimes.ts` stores conservative planning buffers between the 32 places in 12 planning
-zones, built from
-the Seoul subway map, walking distance and known direct links (e.g. Gyeongbokgung → Bukchon
-10–15 min, Jongno → Namsan 20–30 min, Namsangol ↔ Cafe Dalgang 2–5 min). `minutes` is the
-conservative high end the schedule must leave; the UI always labels these as estimates
-("Estimated transfer time · 10–15 min · estimate") and states that **live traffic is not included**.
+`src/data/transferTimes.ts` stores conservative planning buffers between the 32 places.
+
+- **22 verified high-risk pairs (v3.1.0)** — fixed 2026-12-22 from public map lookups: Google Maps
+  public-transit door-to-door itineraries (6 alternatives, Wed 2027-01-13 14:00 KST) → median +
+  5 min boarding slack, rounded up to 5 min; TMAP traffic-predicted driving and Kakao Map walking
+  recorded as cross-checks. Stored statically (`VERIFIED_TRANSFERS`), `transferSource:
+  'verified-pair'`. Full table and methodology: [`transfer-verification.md`](transfer-verification.md).
+- **Remaining pairs** — 12 planning zones + short-walk pair overrides (e.g. Gyeongbokgung → Bukchon
+  10–15 min, Namsangol ↔ Cafe Dalgang 2–5 min), labelled `pair-override` / `same-zone-fallback` /
+  `zone-fallback` and **not individually verified**.
+
+`minutes` is the conservative high end the schedule must leave; the UI always labels these as
+estimates ("Estimated transfer time · 10–15 min · estimate"), carries `transferSource` /
+`transferSourceNote`, and states that **live traffic is not included**. Runtime APIs: 0.
 
 ## What is NOT modelled (and why)
 

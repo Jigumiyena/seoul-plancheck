@@ -88,6 +88,17 @@ export interface PlaceDataGap {
   headline?: string;
   /** For calendar-not-published: last date the official calendar currently covers. */
   publishedThrough?: string;
+  /**
+   * For monthly-closure-notice: the weekday (0 = Sunday … 6 = Saturday) on which
+   * the monthly closure can fall. On that weekday the stop can only be marked
+   * "Check first" — the app never guesses the date.
+   */
+  closureWeekday?: number;
+  /**
+   * For seasonal-feature-notice: months (1–12) in which the official page says the
+   * feature runs. Used only to word the "Check first" note — never to guess dates.
+   */
+  featureMonths?: number[];
 }
 
 export interface FirstMondayClosure {
@@ -170,7 +181,15 @@ export type CheckCode =
   | 'TOO_LATE_FOR_LAST_ENTRY'
   | 'CLOSES_SOON'
   | 'RESTRICTED_OUTSIDE_WINDOW'
-  | 'RESTRICTED_OVERRUN';
+  | 'RESTRICTED_OVERRUN'
+  /** Unpublished calendar date — the projected schedule says the visit may work (Check first, never Looks good). */
+  | 'HOURS_NOT_PUBLISHED'
+  /** Unpublished calendar date — the projected schedule says the visit may be too late (Possible late arrival, never Can't visit). */
+  | 'HOURS_NOT_PUBLISHED_LATE'
+  /** Monthly closure day posted one month at a time — this weekday can only be Check first. */
+  | 'MONTHLY_CLOSURE_NOT_CHECKED'
+  /** Seasonal feature (e.g. the Rainbow Fountain) whose season dates are not announced yet — Check first. */
+  | 'SEASONAL_FEATURE_NOT_CHECKED';
 
 export interface StopCheck {
   placeId: string;
@@ -189,6 +208,13 @@ export interface StopCheck {
   isHoliday: boolean;
   shiftedFrom?: string;
   fineKrw?: number;
+  /**
+   * True when the "Check first" verdict comes from unpublished or notice-based data
+   * (calendar not published, monthly closure notice, seasonal feature notice) rather
+   * than a confirmed rule. Fix my day never auto-changes an uncertain stop — it only
+   * offers a suggestion.
+   */
+  uncertain?: boolean;
 }
 
 export interface ItineraryStop {
@@ -258,12 +284,14 @@ export type IssueType = 'closed' | 'hours' | 'window' | 'overlap' | 'transfer' |
 export interface StopConflict {
   id: string; // `stop:${stopId}`
   kind: 'stop';
-  issueType: 'closed' | 'hours' | 'window';
+  issueType: 'closed' | 'hours' | 'window' | 'data-gap';
   stopId: string;
   placeId: string;
   verdict: 'CAUTION' | 'CLOSED';
   headline: string;
   reason: string;
+  /** Unpublished / notice-based "Check first" — never auto-mutated by Fix my day. */
+  uncertain?: boolean;
 }
 
 export interface OverlapConflict {
@@ -292,11 +320,21 @@ export interface TransferConflict {
   shortfallMin: number;
   rangeLabel: string;
   estimated: true;
+  /** Provenance of the buffer (verified pair lookup, pair override or zone fallback). */
+  transferSource: string;
   headline: string;
   reason: string;
 }
 
 export type ItineraryConflict = StopConflict | OverlapConflict | TransferConflict;
+
+export type TransferSourceKind =
+  | 'verified-pair'
+  | 'pair-override'
+  | 'zone-fallback'
+  | 'same-zone-fallback'
+  | 'unknown-fallback'
+  | 'same-place';
 
 export interface TransferEstimate {
   /** Conservative minimum buffer (minutes) the schedule must leave between the two places. */
@@ -305,6 +343,10 @@ export interface TransferEstimate {
   rangeLabel: string;
   estimated: true;
   basis: string;
+  /** Provenance: verified high-risk lookup table or a planning-zone fallback. */
+  transferSource: TransferSourceKind;
+  /** Short human-readable provenance note (source, date and measured minutes). */
+  transferSourceNote: string;
 }
 
 export type DataWarningCode =

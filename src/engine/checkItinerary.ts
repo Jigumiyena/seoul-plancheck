@@ -120,6 +120,7 @@ export function checkItinerary(
       verdict: result.check.verdict === 'CAUTION' ? 'CAUTION' : 'CLOSED',
       headline: result.check.headline,
       reason: result.check.reason,
+      uncertain: result.check.uncertain,
     });
   }
 
@@ -175,6 +176,7 @@ export function checkItinerary(
         shortfallMin,
         rangeLabel: estimate.rangeLabel,
         estimated: true,
+        transferSource: estimate.transferSource,
         headline: `Only ${gapMin} min to get from ${a.place.name} to ${b.place.name}`,
         reason: `Estimated transfer time · ${estimate.rangeLabel}. Your gap is ${plural(gapMin, 'minute')} — short by ${plural(shortfallMin, 'minute')}. ${estimate.basis}`,
       });

@@ -8,6 +8,7 @@ import type {
   CheckCode,
   EffectiveHours,
   Place,
+  PlaceDataGap,
   StopCheck,
   Verdict,
 } from './types';
@@ -232,9 +233,11 @@ export function getClosureStatus(
 }
 
 /**
- * Check one stop: place + calendar date (Asia/Seoul) + arrival time + planned duration.
+ * The confirmed-rule evaluation: closures, holiday shift rule, visitor window and
+ * the published (or latest-published-pattern) opening hours. Does not yet apply
+ * the "unpublished / notice-based" cautious downgrades done in checkStop().
  */
-export function checkStop(
+function evaluatePublishedRules(
   place: Place,
   date: string,
   start: string,
@@ -326,7 +329,12 @@ export function checkStop(
   }
 
   // Normal opening hours
-  const effectiveHours = closure.effectiveHours ?? getEffectiveHours(place, date, closure.isHoliday);
+  let effectiveHours = closure.effectiveHours ?? getEffectiveHours(place, date, closure.isHoliday);
+  // P1-01: on a public-holiday exception day the published window label can read
+  // "Tuesday–Sunday" — misleading on a Monday holiday. Use neutral wording instead.
+  if (effectiveHours && closure.code === 'OPEN_HOLIDAY_EXCEPTION') {
+    effectiveHours = { ...effectiveHours, label: 'Public-holiday exception — regular weekday hours' };
+  }
   if (!effectiveHours) {
     return {
       ...base,
@@ -404,7 +412,7 @@ export function checkStop(
       verdict: 'GO',
       code: 'OPEN_HOLIDAY_EXCEPTION',
       headline: 'Looks good — holiday exception',
-      reason: `${closure.reason} ${formatTime12(start)}–${formatTime12(fromMinutes(endM))} is within ${effectiveHours.label.toLowerCase()} hours.`,
+      reason: `Open today under the public-holiday exception. Regular weekday visiting hours apply. ${formatTime12(start)}–${formatTime12(fromMinutes(endM))} fits inside today's hours (${formatTime12(effectiveHours.opens)}–${formatTime12(effectiveHours.closes)}, last entry ${formatTime12(effectiveHours.lastEntry)}).`,
       details,
       effectiveHours,
       badge,
@@ -421,6 +429,172 @@ export function checkStop(
     effectiveHours,
     badge,
   };
+}
+
+const UNCERTAIN_CODES: ReadonlySet<CheckCode> = new Set<CheckCode>([
+  'HOURS_NOT_PUBLISHED',
+  'HOURS_NOT_PUBLISHED_LATE',
+  'MONTHLY_CLOSURE_NOT_CHECKED',
+  'SEASONAL_FEATURE_NOT_CHECKED',
+]);
+
+/** True for "Check first" codes that come from unpublished / notice-based data. */
+export function isUncertainCode(code: CheckCode): boolean {
+  return UNCERTAIN_CODES.has(code);
+}
+
+/** Confirmed closures and restricted-window results are published facts — never softened by a notice. */
+const CONFIRMED_CODES: ReadonlySet<CheckCode> = new Set<CheckCode>([
+  'CLOSED_WEEKDAY',
+  'CLOSED_SHIFTED_HOLIDAY',
+  'CLOSED_SPECIAL',
+  'CLOSED_FIRST_MONDAY',
+  'RESTRICTED_OUTSIDE_WINDOW',
+  'RESTRICTED_OVERRUN',
+]);
+
+/**
+ * P0-01: a date whose official calendar is not published yet can never be a hard
+ * "Looks good" or a hard "Can't visit". The projected schedule is only used to say
+ * "Check first" (may work) or "Possible late arrival" (projected last entry passed).
+ */
+function calendarNotice(
+  place: Place,
+  date: string,
+  start: string,
+  durationMin: number,
+  published: StopCheck,
+  gap: PlaceDataGap,
+): StopCheck {
+  const h = published.effectiveHours;
+  if (!h) return published;
+  const details = [
+    ...published.details,
+    `Official calendar checked on ${place.verifiedOn} listed dates only through ${gap.publishedThrough}; later dates use the latest published pattern.`,
+  ];
+  const base = { ...published, details };
+  const opensText = formatTime12(h.opens);
+  const closesText = formatTime12(h.closes);
+  const lastEntryText = formatTime12(h.lastEntry);
+
+  if (published.code === 'TOO_LATE_FOR_LAST_ENTRY') {
+    return {
+      ...base,
+      verdict: 'CAUTION',
+      code: 'HOURS_NOT_PUBLISHED_LATE',
+      uncertain: true,
+      headline: `Possible late arrival — the projected last entry is ${lastEntryText}`,
+      reason: `Hours for ${formatDateLong(date)} have not been published yet. Based on the latest available schedule (${h.label}: ${opensText}–${closesText}, last entry ${lastEntryText}), arriving at ${formatTime12(start)} may be too late. Confirm with the official calendar before booking.`,
+    };
+  }
+  if (published.code === 'TOO_EARLY') {
+    return {
+      ...base,
+      verdict: 'CAUTION',
+      code: 'HOURS_NOT_PUBLISHED',
+      uncertain: true,
+      headline: `Check first — the projected opening time is ${opensText}`,
+      reason: `Hours for ${formatDateLong(date)} have not been published yet. Based on the latest available schedule (${h.label}: ${opensText}–${closesText}), you would arrive before the projected opening time. Confirm with the official calendar before booking.`,
+    };
+  }
+  if (published.code === 'CLOSES_SOON') {
+    return {
+      ...base,
+      verdict: 'CAUTION',
+      code: 'HOURS_NOT_PUBLISHED',
+      uncertain: true,
+      headline: `Check first — your visit may run past the projected closing time (${closesText})`,
+      reason: `Hours for ${formatDateLong(date)} have not been published yet. Based on the latest available schedule (${h.label}: ${opensText}–${closesText}), a ${durationMin} min visit from ${formatTime12(start)} may run short. Confirm with the official calendar before booking.`,
+    };
+  }
+
+  // Within the projected hours → Check first, never a hard "Looks good".
+  return {
+    ...base,
+    verdict: 'CAUTION',
+    code: 'HOURS_NOT_PUBLISHED',
+    uncertain: true,
+    headline: "Check first — hours for this date aren't published yet",
+    reason: `Hours for ${formatDateLong(date)} have not been published yet. Based on the latest available schedule (${h.label}: ${opensText}–${closesText}, last entry ${lastEntryText}), this visit may work. Confirm with the official calendar before booking.`,
+  };
+}
+
+/**
+ * Apply "unpublished / notice-based" cautious downgrades (P0-01).
+ *  - calendar-not-published (date past publishedThrough): Check first / Possible late arrival.
+ *  - monthly-closure-notice (the closure weekday): Check first on that weekday.
+ *  - seasonal-feature-notice: Check first — the park visit and the seasonal show are separated.
+ */
+function applyNoticeUncertainty(
+  place: Place,
+  date: string,
+  start: string,
+  durationMin: number,
+  published: StopCheck,
+): StopCheck {
+  if (CONFIRMED_CODES.has(published.code)) return published;
+
+  for (const gap of place.dataGaps ?? []) {
+    if (gap.type === 'calendar-not-published' && gap.publishedThrough && date > gap.publishedThrough) {
+      return calendarNotice(place, date, start, durationMin, published, gap);
+    }
+    if (gap.type === 'monthly-closure-notice' && published.verdict === 'GO') {
+      const closureWeekday = gap.closureWeekday ?? 1;
+      if (weekdayOf(date) === closureWeekday) {
+        return {
+          ...published,
+          verdict: 'CAUTION',
+          code: 'MONTHLY_CLOSURE_NOT_CHECKED',
+          uncertain: true,
+          headline: `Check first — ${place.name} closes one ${weekdayName(closureWeekday)} a month`,
+          reason: `${place.name} closes one ${weekdayName(closureWeekday)} a month, and the date is posted only for the current month. ${formatDateLong(date)} might be the closed day — check the store's homepage before planning around it.`,
+          details: [
+            ...published.details,
+            `Monthly closure day: posted one month at a time (not a fixed ${weekdayName(closureWeekday)}).`,
+          ],
+        };
+      }
+    }
+    if (gap.type === 'seasonal-feature-notice' && published.verdict === 'GO') {
+      const { m } = parseDateParts(date);
+      const inSeason = gap.featureMonths ? gap.featureMonths.includes(m) : false;
+      return {
+        ...published,
+        verdict: 'CAUTION',
+        code: 'SEASONAL_FEATURE_NOT_CHECKED',
+        uncertain: true,
+        headline: inSeason
+          ? "Check first — the 2027 Rainbow Fountain season isn't announced yet"
+          : 'Check first — the Moonlight Rainbow Fountain runs April–October only',
+        reason: inSeason
+          ? `The park is open 24 hours year-round, but the Moonlight Rainbow Fountain runs seasonally (official park page: April–October) and the 2027 season dates and show times are not announced yet. Plan for the park; confirm the fountain schedule before you go.`
+          : `The park is open 24 hours year-round, but the Moonlight Rainbow Fountain runs only in season (official park page: April–October; the 2026 season ran March 15–October 31). On ${formatDateLong(date)} the fountain is out of season — plan for the park, not the show.`,
+        details: [
+          ...published.details,
+          'Park: open 24 hours year-round.',
+          'Fountain season: April–October per the official park page; 2027 dates not announced.',
+        ],
+      };
+    }
+  }
+
+  return published;
+}
+
+/**
+ * Check one stop: place + calendar date (Asia/Seoul) + arrival time + planned duration.
+ * Applies the confirmed rules first, then downgrades unpublished / notice-based dates
+ * to "Check first" (never a hard Looks good, never a hard Can't visit).
+ */
+export function checkStop(
+  place: Place,
+  date: string,
+  start: string,
+  durationMin: number,
+  holidays: Set<string>,
+): StopCheck {
+  const published = evaluatePublishedRules(place, date, start, durationMin, holidays);
+  return applyNoticeUncertainty(place, date, start, durationMin, published);
 }
 
 export function verdictLabel(verdict: Verdict): string {
@@ -446,7 +620,7 @@ export function verdictSymbol(verdict: Verdict): string {
 }
 
 /** Map a non-GO StopCheck code to the broad issue category used by summaries and the evaluation. */
-export function issueTypeForCode(code: CheckCode): 'closed' | 'hours' | 'window' | null {
+export function issueTypeForCode(code: CheckCode): 'closed' | 'hours' | 'window' | 'data-gap' | null {
   switch (code) {
     case 'RESTRICTED_OUTSIDE_WINDOW':
     case 'RESTRICTED_OVERRUN':
@@ -460,6 +634,11 @@ export function issueTypeForCode(code: CheckCode): 'closed' | 'hours' | 'window'
     case 'CLOSED_SPECIAL':
     case 'CLOSED_FIRST_MONDAY':
       return 'closed';
+    case 'HOURS_NOT_PUBLISHED':
+    case 'HOURS_NOT_PUBLISHED_LATE':
+    case 'MONTHLY_CLOSURE_NOT_CHECKED':
+    case 'SEASONAL_FEATURE_NOT_CHECKED':
+      return 'data-gap';
     default:
       return null;
   }

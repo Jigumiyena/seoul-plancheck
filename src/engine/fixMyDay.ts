@@ -44,6 +44,18 @@ export interface DayMoveSuggestion {
   headline: string;
 }
 
+/**
+ * A suggestion for an "uncertain" (unpublished / notice-based) stop. Fix my day never
+ * applies it automatically — changing a stop whose hours are not published would be a guess.
+ */
+export interface FixMyDaySuggestion {
+  kind: 'time' | 'check-calendar' | 'check-notice';
+  headline: string;
+  detail: string;
+  /** For kind === 'time': the projected arrival time to consider (never auto-applied). */
+  start?: string;
+}
+
 export interface FixMyDayUnresolved {
   conflictId: string;
   kind: 'stop' | 'overlap' | 'transfer';
@@ -52,6 +64,7 @@ export interface FixMyDayUnresolved {
   headline: string;
   reason: string;
   dayMove?: DayMoveSuggestion;
+  suggestion?: FixMyDaySuggestion;
 }
 
 export interface FixMyDayResult {
@@ -116,6 +129,9 @@ function candidatesForStopConflict(
   if (!stop) return [];
   const place = placeMap[stop.placeId];
   if (!place) return [];
+  // P0-01: unpublished / notice-based "Check first" conflicts are never auto-mutated.
+  // Fix my day only returns a suggestion for them (see suggestionForUncertain).
+  if (conflict.uncertain) return [];
   const out: Candidate[] = [];
   const originalM = toMinutes(stop.start);
 
@@ -285,6 +301,62 @@ function admissionOf(place: Place | undefined): number {
   return place?.admissionKrw ?? 0;
 }
 
+/** A suggestion for an uncertain stop — shown to the traveller, never applied automatically. */
+function suggestionForUncertain(
+  conflict: StopConflict,
+  place: Place,
+  stop: ItineraryStop,
+  after: ItineraryCheckResult,
+): FixMyDaySuggestion {
+  const check = after.results.find((item) => item.stop.id === stop.id)?.check;
+  const h = check?.effectiveHours ?? null;
+  const startText = formatTime12(stop.start);
+  const endText = formatTime12(fromMinutes(toMinutes(stop.start) + stop.durationMin));
+
+  if (check?.code === 'HOURS_NOT_PUBLISHED_LATE' && h) {
+    // Latest start the projected pattern would allow (arrive by last entry and finish by closing).
+    const latest = Math.min(toMinutes(h.lastEntry), toMinutes(h.closes) - stop.durationMin);
+    const snapped = Math.floor(Math.max(0, latest) / 15) * 15;
+    const suggestedStart = fromMinutes(snapped);
+    return {
+      kind: 'time',
+      start: suggestedStart,
+      headline: `Try ${formatTime12(suggestedStart)} or earlier (projected hours)`,
+      detail: `The latest published pattern (${h.label}) has a projected last entry of ${formatTime12(h.lastEntry)} and closes at ${formatTime12(h.closes)}. Arriving at ${startText} may be too late — Fix my day did not change this stop. Confirm the official calendar before booking.`,
+    };
+  }
+
+  if (check?.code === 'HOURS_NOT_PUBLISHED' && h) {
+    return {
+      kind: 'check-calendar',
+      headline: 'Confirm the official calendar before booking',
+      detail: `Hours for this date have not been published yet. The latest available schedule (${h.label}: ${formatTime12(h.opens)}–${formatTime12(h.closes)}, last entry ${formatTime12(h.lastEntry)}) puts ${startText}–${endText} inside the projected hours. Fix my day did not change this stop because that would be a guess.`,
+    };
+  }
+
+  if (check?.code === 'MONTHLY_CLOSURE_NOT_CHECKED') {
+    return {
+      kind: 'check-notice',
+      headline: "Check this Monday isn't the store's monthly closure day",
+      detail: `${place.name} posts its closed day one month at a time. Check the official site (${place.sourceLabel}) before booking. Fix my day did not change this stop.`,
+    };
+  }
+
+  if (check?.code === 'SEASONAL_FEATURE_NOT_CHECKED') {
+    return {
+      kind: 'check-notice',
+      headline: 'Check the 2027 Rainbow Fountain season before planning around the show',
+      detail: 'The park is open 24 hours year-round; the fountain runs seasonally (April–October) and the 2027 dates are not announced yet. Fix my day did not change this stop.',
+    };
+  }
+
+  return {
+    kind: 'check-notice',
+    headline: 'Check the official notice before booking',
+    detail: `${conflict.headline}. Fix my day did not change this stop because the official information is not published yet.`,
+  };
+}
+
 export function fixMyDay(
   stops: ItineraryStop[],
   date: string,
@@ -353,11 +425,21 @@ export function fixMyDay(
       break;
     }
 
-    const conflict: ItineraryConflict = check.conflicts[0];
-    const candidates =
-      conflict.kind === 'stop'
-        ? candidatesForStopConflict(conflict, node.stops, date, holidays, placeMap)
-        : candidatesForPairConflict(conflict, node.stops, date, holidays, placeMap);
+    // Find the first conflict that has a real (non-guessing) repair candidate.
+    let chosen: ItineraryConflict | undefined;
+    let candidates: Candidate[] = [];
+    for (const item of check.conflicts) {
+      const list =
+        item.kind === 'stop'
+          ? candidatesForStopConflict(item, node.stops, date, holidays, placeMap)
+          : candidatesForPairConflict(item, node.stops, date, holidays, placeMap);
+      if (list.length > 0) {
+        chosen = item;
+        candidates = list;
+        break;
+      }
+    }
+    if (!chosen) continue;
 
     for (const candidate of candidates) {
       const nextStops = applyPatch(node.stops, candidate);
@@ -421,8 +503,12 @@ export function fixMyDay(
     if (conflict.kind === 'stop') {
       const stop = afterStops.find((item) => item.id === conflict.stopId);
       const place = placeMap[conflict.placeId];
+      const suggestion =
+        conflict.uncertain && stop && place
+          ? suggestionForUncertain(conflict, place, stop, after)
+          : undefined;
       const dayMove =
-        conflict.issueType === 'closed' && stop && place
+        !suggestion && conflict.issueType === 'closed' && stop && place
           ? (() => {
               const next = findNextOpenDay(place, date, stop.start, stop.durationMin, holidays);
               if (!next) return undefined;
@@ -441,8 +527,11 @@ export function fixMyDay(
         stopId: conflict.stopId,
         placeId: conflict.placeId,
         headline: conflict.headline,
-        reason: `${conflict.reason} Fix my day could not change this stop${stop && isLocked(stop) ? ' because it is locked' : ' with a verified alternative on this date'}.`,
+        reason: suggestion
+          ? `${conflict.reason} Fix my day did not change this stop — unpublished details are never guessed (see the suggestion).`
+          : `${conflict.reason} Fix my day could not change this stop${stop && isLocked(stop) ? ' because it is locked' : ' with a verified alternative on this date'}.`,
         dayMove,
+        suggestion,
       };
     }
     const a = afterStops.find((item) => item.id === conflict.aStopId);
