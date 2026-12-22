@@ -41,11 +41,11 @@ React 19 + Vite 8 + TypeScript 7 (browser)
 └─────────────────────────────────────────────────────────────────────────┘
         │
         ▼
-src/data/places.ts         — 12 verified places (verifiedOn · sourceUrl · caveat)
+src/data/places.ts         — 32 verified places (verifiedOn · sourceUrl · caveat · setting)
 src/data/transferTimes.ts  — conservative transfer estimates (labelled, no live traffic)
 src/data/holidays2027.ts   — 24 official 2027 Korean public holidays + sources
 src/data/itinerary.ts      — sample · Tuesday · Tuesday-after-holiday · concierge examples
-src/data/evalItineraries.ts— 40 hand-verified evaluation itineraries + answer key
+src/data/evalItineraries.ts— 55 hand-verified evaluation itineraries + answer key
 src/eval/benchmark.ts      — v1 vs v2 measured benchmark (npm run eval + in-app panel)
 src/components/            — Timeline · BeforeAfter · Receipt · PlacePicker ·
                              EvaluationPanel · HowItWorks
@@ -194,25 +194,27 @@ exists in the format.
 
 ## Evaluation benchmark
 
-`src/eval/benchmark.ts` runs the 40 itineraries in `src/data/evalItineraries.ts` through:
+`src/eval/benchmark.ts` runs the 55 itineraries in `src/data/evalItineraries.ts` through:
 
 - **v1 baseline** — `checkStop()` per stop only (same date and holiday set);
 - **v2** — `checkItinerary()` (adds overlaps, transfer buffers, backup re-validation, data notes).
 
-Measured on 2026-12-22: v1 verdict accuracy **31/40 (77.5%)**, missed issue units **16/36**,
-missed conflict cases **9**; v2 **40/40 (100.0%)**, **0/36** missed, **0** false alarms. The same
+Measured on 2026-12-22: v1 verdict accuracy **44/55 (80.0%)**, missed issue units **18/45**,
+missed conflict cases **11**; v2 **55/55 (100.0%)**, **0/45** missed, **0** false alarms. The same
 function feeds the in-app Evaluation & transparency panel and `npm run eval`.
 
 ## Data model
 
 Each place (`src/data/places.ts`) has:
 
-- `id`, `name`, `koreanName`, `category`, `area`, `summary`
+- `id`, `name`, `koreanName`, `category`, `area`, `setting` (`indoor` | `outdoor` | `mixed`), `summary`
 - `admissionKrw`, `admissionNote`
 - `hours`: `seasonal` | `fixed` | `byWeekday` | `weekdayWeekend` | `window` | `always`
+  (`SeasonWindow` supports `weekdayOverrides`; `DayWindow` supports `from`/`to` date bounds)
 - `closedWeekdays`, `closedRule` (`strict` | `holidayOpen` | `holidayShift`)
 - `specialClosures[]` (with `planned?: boolean`), `firstMondayClosures`, `temporaryHours[]`,
-  `dataGaps[]`, `fineKrw`
+  `dataGaps[]` (`lunar-holiday-closure` | `monthly-closure-notice` | `seasonal-feature-notice` |
+  `calendar-not-published` with `publishedThrough`), `fineKrw`
 - `sourceUrl`, `sourceLabel`, `extraSources[]`, **`verifiedOn`**, `validUntil`, **`caveat`**, `badge`
 - `intentTags`, `alternatives` (curated swap candidates), `suggestedMinutes`, `mapQuery`
 
@@ -230,25 +232,31 @@ ends. They are never conflated.
 
 ## Tests
 
-- `src/engine/__tests__/engine.test.ts` — 65 tests: date/time helpers, seasons, last entry vs
+- `src/engine/__tests__/engine.test.ts` — 66 tests: date/time helpers, seasons, last entry vs
   closing, holiday-shift cases, Namsangol temporary extension, Cafe Dalgang, Bukchon Red Zone
   window, N Seoul Tower closure, cable car, AREX, National Museum, Smart Swap re-validation,
   whole-itinerary demo cases and data integrity.
 - `src/engine/__tests__/v2.test.ts` — 22 tests: P0-01 overlap & transfer buffer, P1-01 used-place
   exclusion, official 2027 holidays (all 24 dates + weekdays + all Monday-holiday shifts), data
-  warnings & source coherence, share URL round-trip/validation/re-check, 40-itinerary agreement,
+  warnings & source coherence, share URL round-trip/validation/re-check, 55-itinerary agreement,
   Fix my day unused-alternative rule.
+- `src/engine/__tests__/v3.test.ts` — 21 tests: 32-place data integrity and settings, all-pairs
+  transfer estimates, War Memorial holiday shift/last entry, MMCA no weekly closure, Leeum 17:30
+  cutoff, Seoul Museum of History holidayOpen (no shift), National Folk Museum Wednesday override,
+  DDP Seollal/Chuseok closures, Gwangjang Sunday food alley, N Seoul Tower Plaza vs observatory,
+  Seoul Sky 2026→2027 hour switch, Jogyesa/Bongeunsa/Starfield/areas hours, and the three new data
+  note types (Seoul Sky calendar, The Hyundai monthly closure, Banpo seasonal fountain).
 - `src/engine/__tests__/fixMyDay.test.ts` — 11 tests: holiday demo fix + honest Unresolved and
   day-move suggestion, full Tuesday demo repair, locked 4 PM concierge fix, lockPlace/lockTime/both,
   overlap repair, no-op on a clean day.
-- `src/eval/__tests__/benchmark.test.ts` — 3 tests: 40 cases, v2 exact 40/40, v1 baseline misses
-  9 conflict cases / 16 issue units.
-- `src/__tests__/App.test.tsx` — 17 UI tests: user-first hero, sample Wednesday, Tuesday demo,
+- `src/eval/__tests__/benchmark.test.ts` — 3 tests: 55 cases, v2 exact 55/55, v1 baseline misses
+  11 conflict cases / 18 issue units.
+- `src/__tests__/App.test.tsx` — 18 UI tests: user-first hero, sample Wednesday, Tuesday demo,
   Tuesday-after-holiday demo, overlap regression, tight-transfer regression, Fix my day with
   Unresolved + day move, concierge lock preservation, P0-03 invalidation counters, undo, time fix,
   locks, date reset, clear/add, share link round-trip, evaluation panel, receipt.
 
-Run: `npm test` (Vitest, jsdom) → 118 passed. `npm run eval` prints the benchmark.
+Run: `npm test` (Vitest, jsdom) → 141 passed. `npm run eval` prints the benchmark.
 
 ## Honest limits
 
@@ -257,8 +265,11 @@ Run: `npm test` (Vitest, jsdom) → 118 passed. `npm run eval` prints the benchm
 - Transfer times between stops are **conservative estimates**, not live routing — labelled as
   estimates and excluded from live traffic claims.
 - N Seoul Tower's Jan–Mar 2027 observatory closure is a **planned notice** (VisitKorea); the
-  museum's 2027 lunar-holiday closures are **not yet published** (data gap).
-- Individual shops inside areas (Bukchon, markets) are not checked; only the verified places
-  in `src/data/places.ts`.
+  museum's 2027 lunar-holiday closures are **not yet published** (data gap). v3 adds data notes
+  for The Hyundai Seoul's monthly Monday closure, Banpo's not-yet-announced 2027 fountain season
+  and Seoul Sky's calendar past Jan 31, 2027.
+- Individual shops inside areas are not checked; only the verified places in `src/data/places.ts`.
+  Seoul Forest is checked as a 24h park (its gardens close on Mondays); Gwangjang Market models
+  the food alley (the general market closes Sundays).
 - No booking, payment, login or user accounts. No affiliate links. Share links are public to
   anyone holding the URL and contain no personal data.

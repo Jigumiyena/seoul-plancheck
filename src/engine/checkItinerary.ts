@@ -211,17 +211,48 @@ export function checkItinerary(
           });
         }
       }
-      if (place.dataGaps?.some((gap) => gap.type === 'lunar-holiday-closure')) {
-        const official = getOfficialHoliday(date);
-        if (lunarDates.has(date) && official?.lunar) {
+      for (const gap of place.dataGaps ?? []) {
+        if (gap.type === 'lunar-holiday-closure') {
+          const official = getOfficialHoliday(date);
+          if (lunarDates.has(date) && official?.lunar) {
+            dataWarnings.push({
+              id: `data:lunar:${result.stop.id}`,
+              code: 'UNPUBLISHED_LUNAR_CLOSURE',
+              stopId: result.stop.id,
+              placeId: place.id,
+              headline: gap.headline ?? '2027 lunar-holiday closure is not published yet',
+              message: `${place.name}: ${gap.message}`.trim(),
+            });
+          }
+        } else if (gap.type === 'monthly-closure-notice') {
           dataWarnings.push({
-            id: `data:lunar:${result.stop.id}`,
-            code: 'UNPUBLISHED_LUNAR_CLOSURE',
+            id: `data:monthly:${result.stop.id}`,
+            code: 'MONTHLY_CLOSURE_NOTICE',
             stopId: result.stop.id,
             placeId: place.id,
-            headline: '2027 lunar-holiday closure is not published yet',
-            message: `${place.name}: ${place.dataGaps.find((gap) => gap.type === 'lunar-holiday-closure')?.message ?? ''}`.trim(),
+            headline: gap.headline ?? 'Monthly closure day is posted one month at a time',
+            message: `${place.name}: ${gap.message}`.trim(),
           });
+        } else if (gap.type === 'seasonal-feature-notice') {
+          dataWarnings.push({
+            id: `data:seasonal:${result.stop.id}`,
+            code: 'SEASONAL_FEATURE_NOTICE',
+            stopId: result.stop.id,
+            placeId: place.id,
+            headline: gap.headline ?? 'Seasonal feature — check the dates before you go',
+            message: `${place.name}: ${gap.message}`.trim(),
+          });
+        } else if (gap.type === 'calendar-not-published') {
+          if (!gap.publishedThrough || date > gap.publishedThrough) {
+            dataWarnings.push({
+              id: `data:calendar:${result.stop.id}`,
+              code: 'CALENDAR_NOT_PUBLISHED',
+              stopId: result.stop.id,
+              placeId: place.id,
+              headline: gap.headline ?? 'Official hours calendar is not published for this date yet',
+              message: `${place.name}: ${gap.message}`.trim(),
+            });
+          }
         }
       }
     }

@@ -12,7 +12,7 @@ function admissionText(place: Place): string {
   return `₩${place.admissionKrw.toLocaleString('en-US')} — ${place.admissionNote}`;
 }
 
-function effectiveText(check: StopCheck): string {
+function effectiveText(place: Place, check: StopCheck): string {
   if (check.effectiveHours) {
     const h = check.effectiveHours;
     return `${h.label} · ${h.opens}–${h.closes} · last entry ${h.lastEntry}`;
@@ -20,7 +20,19 @@ function effectiveText(check: StopCheck): string {
   if (check.window) {
     return `Visitor window ${check.window.start}–${check.window.end} daily`;
   }
+  if (place.hours.kind === 'always') return 'Open 24 hours / always open';
   return '—';
+}
+
+function settingText(place: Place): string {
+  switch (place.setting) {
+    case 'indoor':
+      return 'Indoor';
+    case 'outdoor':
+      return 'Outdoor';
+    case 'mixed':
+      return 'Indoor + outdoor';
+  }
 }
 
 /**
@@ -46,7 +58,11 @@ export function Receipt({ place, check }: ReceiptProps) {
       </div>
       <div className="receipt-row">
         <span className="receipt-key">EFFECTIVE</span>
-        <span className="receipt-val">{effectiveText(check)}</span>
+        <span className="receipt-val">{effectiveText(place, check)}</span>
+      </div>
+      <div className="receipt-row">
+        <span className="receipt-key">SETTING</span>
+        <span className="receipt-val">{settingText(place)}</span>
       </div>
       <div className="receipt-row">
         <span className="receipt-key">ADMISSION</span>

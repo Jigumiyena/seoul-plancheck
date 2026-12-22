@@ -20,6 +20,9 @@ The live site is redeployed by uploading the prebuilt `dist/` zip in the Amplify
 
 ## 2. What v2.2 changes
 
+> **v3.0.0:** every deployment-readiness item below is unchanged; `package.json` is now 3.0.0
+> (the `app-version` meta follows it), the dataset grew to 32 places and the test suite to 141 tests.
+
 1. **Content-Security-Policy meta (production build only).** Because the CDN adds no CSP and the
    site has no framework that can emit response headers, `vite.config.ts` injects
    `<meta http-equiv="Content-Security-Policy">` into the built `index.html`:
@@ -42,7 +45,7 @@ The live site is redeployed by uploading the prebuilt `dist/` zip in the Amplify
      setting, so click-jacking framing cannot be blocked in this deployment model. This is a
      documented residual gap, not an oversight.
 2. **Other document signals in `index.html`.** `referrer: strict-origin-when-cross-origin`,
-   `color-scheme: light`, and an `app-version` meta stamped from `package.json` (2.2.0) so a
+   `color-scheme: light`, and an `app-version` meta stamped from `package.json` (3.0.0) so a
    redeploy can be confirmed from the HTML alone.
 3. **Neutral map link.** The map link text was a third-party map brand; it is now **Open map ↗**
    with the accessible name *Open map for {place} (opens in a new tab)* (WCAG 2.5.3: the visible
@@ -88,7 +91,7 @@ The live site is redeployed by uploading the prebuilt `dist/` zip in the Amplify
 ## 4. Verification commands
 
 ```bash
-npm test                      # 119 tests, 5 files
+npm test                      # 141 tests, 6 files
 npm run lint                  # oxlint: 0 warnings, 0 errors
 npm run build                 # tsc -b && vite build
 npm run verify:dist           # 21/21 checks on dist/

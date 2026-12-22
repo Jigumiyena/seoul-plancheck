@@ -330,17 +330,17 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('summary')).toHaveTextContent("2 can't visit");
   });
 
-  it('Evaluation & transparency panel shows the measured 40-itinerary numbers and the official 2027 holiday table', () => {
+  it('Evaluation & transparency panel shows the measured 55-itinerary numbers and the official 2027 holiday table', () => {
     render(<App />);
     const panel = screen.getByTestId('evaluation-panel');
     expect(panel).toHaveTextContent(
-      'We tested 40 Seoul itineraries. 16 problems were missed by single-place checks. Seoul PlanCheck v2 caught 36 of 36 expected issues.',
+      'We tested 55 Seoul itineraries. 18 problems were missed by single-place checks. Seoul PlanCheck v2 caught 45 of 45 expected issues.',
     );
     const methodTable = screen.getByTestId('eval-method-table');
-    expect(methodTable).toHaveTextContent('31/40 (77.5%)');
-    expect(methodTable).toHaveTextContent('40/40 (100.0%)');
-    expect(methodTable).toHaveTextContent('16/36');
-    expect(methodTable).toHaveTextContent('0/36');
+    expect(methodTable).toHaveTextContent('44/55 (80.0%)');
+    expect(methodTable).toHaveTextContent('55/55 (100.0%)');
+    expect(methodTable).toHaveTextContent('18/45');
+    expect(methodTable).toHaveTextContent('0/45');
 
     const holidayTable = screen.getByTestId('holiday-2027-table');
     expect(holidayTable).toHaveTextContent('2027-03-01');

@@ -71,24 +71,49 @@ every P0/P1 defect and adds the top product upgrades:
    iOS Safari does not zoom the page on focus.
 5. **`amplify.jsonc`** — Gen 3 app config for CLI deploy parity (`npm ci` → `npm run build` → `dist`).
 
-## Measured evaluation (40 hand-verified itineraries)
+### New in v3.0.0 (32 verified places + 55-itinerary evaluation)
+
+1. **32 verified Seoul places** — 20 new places, each checked against an official site, VisitSeoul or
+   VisitKorea on **2026-12-22**, with hours, last entry, weekly closure, holiday rule, fees,
+   reservation notes, an indoor/outdoor/mixed setting (shown in the receipt), source URL and caveat.
+   New stops: War Memorial of Korea, MMCA Seoul, Leeum Museum of Art, Seoul Museum of History,
+   National Folk Museum of Korea, DDP, Ikseon-dong Hanok Street, Jogyesa, Bongeunsa, Gwangjang
+   Market Food Alley, N Seoul Tower Plaza (separate from the observatory), Lotte World Tower Seoul
+   Sky, Starfield Library, The Hyundai Seoul, Seoul Forest, Banpo Hangang Park, Seongsu-dong,
+   Hongdae & Yeonnam-dong, Myeongdong & Night Market, Itaewon.
+2. **More closure rules, never guessed** — War Memorial uses the same holiday-shift rule as the
+   palaces (Monday closure moves to the day after a holiday period that includes Monday); Seoul
+   Museum of History **opens** on a Monday holiday and does **not** move its closure to Tuesday;
+   MMCA Seoul has no weekly closure; National Folk Museum has a Wednesday evening opening only
+   from March to October; Seoul Sky has date-bounded 2026 → 2027 hours (10:00–21:00 Sun–Thu /
+   10:00–22:00 Fri–Sat from Jan 1, 2027).
+3. **Three new honest data notes** — The Hyundai Seoul's monthly Monday closure (date posted only
+   for the current month), Banpo's seasonal Moonlight Rainbow Fountain (2027 season not announced),
+   and Seoul Sky's date-by-date calendar (posted only through Jan 31, 2027). The app flags a data
+   note instead of inventing a date.
+4. **55-itinerary public evaluation** — 15 new hand-verified cases (v3-places group) for the new
+   places' closures, last entry, extended hours and data notes. **141 automated tests**.
+5. `Open map ↗`, CSP meta, `amplify.jsonc`, zero paid APIs ($0) and all 40 original v2 eval cases
+   are unchanged.
+
+## Measured evaluation (55 hand-verified itineraries)
 
 Run `npm run eval` (also shown live in the app's Evaluation panel, computed at runtime):
 
 | Method | Verdict accuracy | Exact answer key | Missed conflict cases | Missed issue units | False alarms |
 |---|---|---|---|---|---|
-| v1 · single-place check | **31/40 (77.5%)** | 24/40 | 9 | **16/36** | 0 |
-| v2 · whole-day check | **40/40 (100.0%)** | 40/40 | 0 | **0/36** | 0 |
+| v1 · single-place check | **44/55 (80.0%)** | 37/55 | 11 | **18/45** | 0 |
+| v2 · whole-day check | **55/55 (100.0%)** | 55/55 | 0 | **0/45** | 0 |
 
-> We tested 40 Seoul itineraries. **16 problems** were missed by single-place checks. Seoul
-> PlanCheck v2 caught **36 of 36** expected issues.
+> We tested 55 Seoul itineraries. **18 problems** were missed by single-place checks. Seoul
+> PlanCheck v2 caught **45 of 45** expected issues.
 
-The 40 cases (groups: valid 8, closure & holiday 8, last entry & hours 6, Bukchon Red Zone 4,
-overlap & transfer 6, backup failure 4, data gap & planned notice 4) were written by hand from
-official sources on 2026-12-22. The v1 baseline checks each place on its own with the same date and
-holiday set (verdict accuracy 31/40, exact answer key 24/40, misses both overlap/transfer and
-backup/data-gap issue units); v2 adds overlap detection, conservative transfer buffers, backup-plan
-re-validation and data notes. **75 → 118 automated tests** prove code stability; this 40-itinerary
+The 55 cases (groups: valid 8, closure & holiday 8, last entry & hours 6, Bukchon Red Zone 4,
+overlap & transfer 6, backup failure 4, data gap & planned notice 4, v3 new places 15) were
+written by hand from official sources on 2026-12-22. The v1 baseline checks each place on its own
+with the same date and holiday set (verdict accuracy 44/55, misses overlap/transfer, backup and
+data-note issue units); v2 adds overlap detection, conservative transfer buffers, backup-plan
+re-validation and data notes. **141 automated tests** prove code stability; this 55-itinerary
 benchmark is the evidence of usefulness — and the two numbers are kept separate.
 
 ## The demos (one click each)
@@ -130,7 +155,9 @@ benchmark is the evidence of usefulness — and the two numbers are kept separat
    unpublished lunar closures are surfaced as data notes rather than guessed.
 6. **Share** — `#plan=` fragment with date, place IDs, times, durations and lock bits only.
 
-## The 12 verified places (all with `verifiedOn`, `sourceUrl`, `caveat`)
+## The 32 verified places (all with `verifiedOn`, `sourceUrl`, `caveat`)
+
+### v2 places (12)
 
 | Place | Verified on | Official source |
 |---|---|---|
@@ -146,6 +173,31 @@ benchmark is the evidence of usefulness — and the two numbers are kept separat
 | Namsan Cable Car | 2026-12-21 | [namsancablecar.com/usage.html](https://www.namsancablecar.com/usage.html) |
 | Seoul Station → Incheon Airport (AREX) | 2026-12-21 | [AREX express](https://www.airportrailroad.com/train/express/introduce) · [all-stop](https://www.airportrailroad.com/train/normal/introduce) |
 | National Museum of Korea (국립중앙박물관) | 2026-12-22 | [museum.go.kr visitor information](https://www.museum.go.kr/MUSEUM/contents/M0101000000.do) |
+
+### v3 places added 2026-12-22 (20)
+
+| Place | Verified on | Setting | Official source |
+|---|---|---|---|
+| War Memorial of Korea (전쟁기념관) | 2026-12-22 | Indoor | [warmemo.or.kr](https://www.warmemo.or.kr/) · [VisitSeoul](https://english.visitseoul.net/attractions/WarMemorialofKorea/ENP000859) |
+| MMCA Seoul (국립현대미술관 서울) | 2026-12-22 | Indoor | [mmca.go.kr Seoul visiting info](https://mmca.go.kr/seoul/viewingInfo/information.do) · [English](https://mmca.go.kr/eng/seoul/viewingInfo/information.do) |
+| Leeum Museum of Art (리움미술관) | 2026-12-22 | Indoor | [leeumhoam.org visit](https://www.leeumhoam.org/leeum/info/visit?lang=en) |
+| Seoul Museum of History (서울역사박물관) | 2026-12-22 | Indoor | [museum.seoul.go.kr visitor info](https://museum.seoul.go.kr/www/guide/vis/infomation.jsp) |
+| National Folk Museum of Korea (국립민속박물관) | 2026-12-22 | Indoor | [nfm.go.kr visitor info](https://www.nfm.go.kr/home/subIndex/1239.do) |
+| Dongdaemun Design Plaza — DDP (동대문디자인플라자) | 2026-12-22 | Mixed | [VisitSeoul](https://korean.visitseoul.net/attractions/Dongdaemun-Design-Plaza-kr/KOP024679) · [ddp.or.kr](https://ddp.or.kr/) |
+| Ikseon-dong Hanok Street (익선동 한옥거리) | 2026-12-22 | Outdoor | [VisitKorea](https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=14709) |
+| Jogyesa Temple (조계사) | 2026-12-22 | Outdoor | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=111552) · [jogyesa.kr](https://www.jogyesa.kr/) |
+| Bongeunsa Temple (봉은사) | 2026-12-22 | Outdoor | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=104722) · [bongeunsa.org](http://www.bongeunsa.org/) |
+| Gwangjang Market — Food Alley (광장시장 먹자골목) | 2026-12-22 | Mixed | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=106345) · [kwangjangmarket.co.kr](http://www.kwangjangmarket.co.kr/?page_id=2213) |
+| N Seoul Tower Plaza (서울타워플라자) | 2026-12-22 | Mixed | [seoultower.co.kr FAQ](https://www.seoultower.co.kr/intro/faq) |
+| Lotte World Tower Seoul Sky (롯데월드타워 서울스카이) | 2026-12-22 | Indoor | [seoulsky.lotteworld.com hours](https://seoulsky.lotteworld.com/guide/hours) · [VisitSeoul](https://english.visitseoul.net/attractions/SeoulSky_/44181/) |
+| Starfield Library — COEX Mall (별마당 도서관) | 2026-12-22 | Indoor | [starfield.co.kr](https://www.starfield.co.kr/coexmall/starfieldLibrary/library.do?ud1=101933) |
+| The Hyundai Seoul (더현대 서울) | 2026-12-22 | Indoor | [ehyundai.com](https://www.ehyundai.com/DP/lang/en/DP000014.do?branchCd=B00140000) · [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1583549) |
+| Seoul Forest (서울숲) | 2026-12-22 | Outdoor | [parks.seoul.go.kr](https://parks.seoul.go.kr/mini/content.do?key=2605260009) · [seoulforest.or.kr](https://seoulforest.or.kr/info/park-info) |
+| Banpo Hangang Park & Moonlight Rainbow Fountain (반포한강공원) | 2026-12-22 | Outdoor | [hangang.seoul.go.kr](https://hangang.seoul.go.kr/www/contents/663.do?mid=463) |
+| Seongsu-dong (성수동) | 2026-12-22 | Outdoor | [VisitSeoul](https://english.visitseoul.net/editorspicks/2026-Seongsu/ENNky3epf) |
+| Hongdae & Yeonnam-dong (홍대·연남동) | 2026-12-22 | Outdoor | [VisitSeoul](https://english.visitseoul.net/editorspicks/hongdae/ENN12shly) |
+| Myeongdong & Night Market (명동·명동 야시장) | 2026-12-22 | Outdoor | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=111912) · [VisitSeoul](https://english.visitseoul.net/area/Myeong-dong/ENP000067) |
+| Itaewon (이태원) | 2026-12-22 | Outdoor | [VisitSeoul](https://korean.visitseoul.net/attractions/%EC%9D%B4%ED%83%9C%EC%9B%90-%EA%B1%B0%EB%A6%AC/KOP002077) |
 
 Full rules, caveats and what is not modelled: [`docs/data-sources.md`](docs/data-sources.md).
 
@@ -171,8 +223,8 @@ No API keys, no `.env`, no backend. Needs **Node.js 22+** (built and tested with
 ```bash
 npm install
 npm run dev        # local dev server (Vite)
-npm test           # Vitest: 118 tests (65 engine + 22 v2 engine + 11 Fix my day + 3 eval + 17 UI)
-npm run eval       # 40-itinerary benchmark (prints the measured v1 vs v2 table)
+npm test           # Vitest: 141 tests (66 engine + 22 v2 engine + 21 v3 engine + 11 Fix my day + 3 eval + 18 UI)
+npm run eval       # 55-itinerary benchmark (prints the measured v1 vs v2 table)
 npm run build      # tsc -b && vite build → dist/
 npm run preview    # preview the production build
 npm run lint       # oxlint
@@ -181,22 +233,23 @@ npm run lint       # oxlint
 ### Measured test output (2026-12-22)
 
 ```text
-✓ src/engine/__tests__/engine.test.ts (65 tests)
+✓ src/engine/__tests__/engine.test.ts (66 tests)
 ✓ src/engine/__tests__/v2.test.ts (22 tests)
+✓ src/engine/__tests__/v3.test.ts (21 tests)
 ✓ src/engine/__tests__/fixMyDay.test.ts (11 tests)
 ✓ src/eval/__tests__/benchmark.test.ts (3 tests)
-✓ src/__tests__/App.test.tsx (17 tests)
-Test Files  5 passed (5)
-Tests       118 passed (118)
+✓ src/__tests__/App.test.tsx (18 tests)
+Test Files  6 passed (6)
+Tests       141 passed (141)
 npm run lint  → 0 warnings, 0 errors
-npm run build → dist/assets/index-*.js 324.99 kB (gzip 98.83 kB) · CSS 27.04 kB (gzip 5.74 kB)
+npm run build → dist/assets/index-*.js 377.65 kB (gzip 111.21 kB) · CSS 27.30 kB (gzip 5.80 kB)
 ```
 
 `npm run eval`:
 
 ```text
-v1 verdict accuracy: 31/40 (77.5%) · missed issue units 16/36
-v2 verdict accuracy: 40/40 (100.0%) · missed issue units 0/36
+v1 verdict accuracy: 44/55 (80.0%) · missed issue units 18/45
+v2 verdict accuracy: 55/55 (100.0%) · missed issue units 0/45
 ```
 
 ## Architecture
@@ -212,11 +265,11 @@ React 19 + Vite 8 + TypeScript 7 (static SPA, no backend)
    │    ├─ fixMyDay.ts         locked, minimal-change whole-day repair (bounded search)
    │    └─ sharePlan.ts        #plan= encode/decode + strict validation (zero DB)
    ├─ src/data/
-   │    ├─ places.ts           12 verified places (static, bundled)
+   │    ├─ places.ts           32 verified places (static, bundled)
    │    ├─ transferTimes.ts    conservative transfer estimates (clearly labelled)
    │    ├─ holidays2027.ts     official 2027 holidays + sources + verification date
    │    ├─ itinerary.ts        sample · Tuesday · Tuesday-after-holiday · concierge examples
-   │    └─ evalItineraries.ts  40 hand-verified evaluation itineraries + answer key
+   │    └─ evalItineraries.ts  55 hand-verified evaluation itineraries + answer key
    ├─ src/eval/benchmark.ts    v1 vs v2 measured benchmark (used by npm run eval and the UI panel)
    └─ src/components/          Timeline · BeforeAfter · Receipt · PlacePicker ·
                                EvaluationPanel · HowItWorks
@@ -268,12 +321,17 @@ for the CDN cache/purge behaviour. Read the notes in
 - **2027 only.** Official Korean public holidays are loaded for 2027 (24 verified dates). Other
   years show a *Holiday data: 2027 only* note; temporary holidays and election days are not included.
 - **Transfer times are estimates.** Conservative buffers from the Seoul subway map, walking
-  distance and known links (e.g. 10–15 min Gyeongbokgung → Bukchon, 20–30 min Jongno → Namsan).
-  Live traffic, delays and real-time routing are **not** included.
+  distance and known links between 32 places in 12 planning zones (e.g. 10–15 min Gyeongbokgung
+  → Bukchon, 20–30 min Jongno → Namsan, 10 min Seoul Forest → Seongsu-dong). Live traffic,
+  delays and real-time routing are **not** included.
+- **Unpublished details are data notes, not guesses.** The Hyundai Seoul closes one Monday a
+  month (date posted only for the current month), Banpo's Rainbow Fountain runs seasonally (2027
+  dates not announced), Seoul Sky's calendar is posted about a month ahead (through Jan 31, 2027
+  when checked) — each shows a data note.
 - **Planned notices are not certainties.** N Seoul Tower's Jan–Mar 2027 closure comes from a
   VisitKorea planned notice and is flagged as such; the museum's 2027 Seollal/Chuseok closure dates
   are not yet published and are flagged as data gaps.
-- **Zones, not shops.** Bukchon is checked at Red Zone level (North Village 11-gil area).
+- **Zones, not shops.** Bukchon is checked at Red Zone level (North Village 11-gil area). For Gwangjang Market the entry models the food alley (09:00–23:00, open year-round including Sundays); the general market closes Sundays. For MMCA/Leeum/Seoul Sky, free/paid exhibition changes are in the caveat, not checked.
 - **Not modelled:** Secret Garden (Huwon) timed-tour quotas, real-time changes, events, weather,
   multi-day trips (one day at a time), booking/payment/login.
 - **Share links are public to anyone who has the link.** They contain only the date, place IDs,

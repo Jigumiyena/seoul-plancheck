@@ -68,11 +68,16 @@ export function getEffectiveHours(
     const { m } = parseDateParts(date);
     const season = hours.seasons.find((s) => s.months.includes(m));
     if (!season) return null;
+    const wd = weekdayOf(date);
+    const override = season.weekdayOverrides?.find(
+      (w) => w.days.includes(wd) && (!w.from || date >= w.from) && (!w.to || date <= w.to),
+    );
+    const window = override ?? season;
     return {
-      opens: season.opens,
-      lastEntry: season.lastEntry,
-      closes: season.closes,
-      label: season.label,
+      opens: window.opens,
+      lastEntry: window.lastEntry,
+      closes: window.closes,
+      label: window.label,
       note: hours.note,
     };
   }
@@ -81,7 +86,9 @@ export function getEffectiveHours(
   }
   if (hours.kind === 'byWeekday' && hours.byWeekday) {
     const wd = weekdayOf(date);
-    const window = hours.byWeekday.find((w) => w.days.includes(wd));
+    const window = hours.byWeekday.find(
+      (w) => w.days.includes(wd) && (!w.from || date >= w.from) && (!w.to || date <= w.to),
+    );
     if (!window) return null;
     return {
       opens: window.opens,

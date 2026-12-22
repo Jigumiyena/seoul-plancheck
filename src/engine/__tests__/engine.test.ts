@@ -468,9 +468,15 @@ describe('Whole-itinerary checks (demo + sample days)', () => {
 });
 
 describe('Data integrity — every place carries its receipts', () => {
-  it('has 8–12 verified places', () => {
-    expect(PLACES.length).toBeGreaterThanOrEqual(8);
-    expect(PLACES.length).toBeLessThanOrEqual(12);
+  it('has 30–32 verified places (v3.0.0: 12 v2 places + 20 new places)', () => {
+    expect(PLACES.length).toBeGreaterThanOrEqual(30);
+    expect(PLACES.length).toBeLessThanOrEqual(32);
+  });
+
+  it('every place is tagged indoor, outdoor or mixed', () => {
+    for (const place of PLACES) {
+      expect(['indoor', 'outdoor', 'mixed'], `${place.id} setting`).toContain(place.setting);
+    }
   });
 
   it('every place has verifiedOn, an https source URL and a caveat', () => {

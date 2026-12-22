@@ -17,7 +17,9 @@ Korea Heritage Service, Royal Palaces and Tombs Center — *Visiting hours* (che
 - "If the regular closure day overlaps a public holiday or substitute holiday, the site opens,
   and the next first non-holiday becomes the regular closure day."
 
-## The 12 verified places
+## The 32 verified places
+
+### v2 places (12)
 
 | # | Place | Key verified rules | Verified on | Official source(s) |
 |---|---|---|---|---|
@@ -33,6 +35,40 @@ Korea Heritage Service, Royal Palaces and Tombs Center — *Visiting hours* (che
 | 10 | Namsan Cable Car (남산 케이블카) | Daily 10:00–23:00; lower ticket office closes 22:30, last uphill car 23:00. Adult round trip ₩15,000 / one way ₩12,000; on-site payment only. | 2026-12-21 | [Usage](https://www.namsancablecar.com/usage.html) |
 | 11 | Seoul Station → Incheon Airport AREX (서울역 공항철도) | Seoul Station departures 06:00–23:00 (Express T2 05:16–22:40 / T1 05:24–22:48 in the reverse direction). Express ₩13,000, 43 min to T1 / 51 min to T2, separate ticket, no stops. All-stop ₩4,750 T1 / ₩5,350 T2 with T-money, 59 / 66 min. | 2026-12-21 | [Express](https://www.airportrailroad.com/train/express/introduce) · [All-stop](https://www.airportrailroad.com/train/normal/introduce) |
 | 12 | National Museum of Korea (국립중앙박물관) | Mon/Tue/Thu/Fri/Sun 09:30–17:30 (last entry 17:00); Wed/Sat 09:30–21:00 (20:30). Free permanent galleries. Outdoor garden 07:00–22:00. Closed Jan 1 and lunar holidays (Seollal, Chuseok); galleries close first Monday of Mar/Jun/Sep/Dec. | 2026-12-22 | [Visitor information](https://www.museum.go.kr/MUSEUM/contents/M0101000000.do) |
+
+### v3 places added 2026-12-22 (20)
+
+| # | Place | Key verified rules | Verified on | Official source(s) |
+|---|---|---|---|---|
+| 13 | War Memorial of Korea (전쟁기념관) | 09:30–17:40, last entry 17:00; free. Closed every Monday; if a holiday period includes a Monday, closed the day after the holiday period (holiday shift). Also closed Jan 1, Seollal day (2027-02-07), Chuseok day (2027-09-15). Official site posted a "2027년 1월 개관안내" notice on 2026-12-22 — check it. | 2026-12-22 | [warmemo.or.kr](https://www.warmemo.or.kr/) · [official guide (Korean)](https://www.warmemo.or.kr:8443/Home/H10000/H10100/html) · [VisitSeoul](https://english.visitseoul.net/attractions/WarMemorialofKorea/ENP000859) |
+| 14 | MMCA Seoul (국립현대미술관 서울) | No weekly closure. Mon/Tue/Thu/Fri/Sun 10:00–18:00; Wed/Sat 10:00–21:00 (evening 18:00–21:00 free). Closed Jan 1, Seollal day, Chuseok day. Individual tickets vary; combined ₩10,000; free last Wednesday. No separate last-entry time published. 2026 trial closures (first Tue of Jun/Sep/Dec) — no 2027 schedule posted. | 2026-12-22 | [Seoul visiting info](https://mmca.go.kr/seoul/viewingInfo/information.do) · [English](https://mmca.go.kr/eng/seoul/viewingInfo/information.do) · [2026 temporary closure notice](https://www.mmca.go.kr/eng/pr/newsDetail.do?bdCId=202605270010416) |
+| 15 | Leeum Museum of Art (리움미술관) | Tue–Sun 10:00–18:00; ticket sales close 17:30 (treated as last entry). Closed every Monday, Jan 1, Seollal day, Chuseok day. Permanent M1 antique galleries free; paid exhibitions vary (e.g. ₩18,000 adult). Timed reservation 14 days ahead (max 4), on-site only if slots remain; entry from 20 min before the slot. | 2026-12-22 | [Visit info](https://www.leeumhoam.org/leeum/info/visit?lang=en) · [Ticket reservations](https://ticket.leeum.org/leeum/personal/exhibitList.do) |
+| 16 | Seoul Museum of History (서울역사박물관) | 09:00–18:00, last admission 17:30 (from December 2026). Closed every Monday and Jan 1; **opens on a Monday public holiday and does not shift its closure to Tuesday**. Free. | 2026-12-22 | [Visitor info (Korean, current)](https://museum.seoul.go.kr/www/guide/vis/infomation.jsp) · [English](https://museum.seoul.go.kr/eng/visit/visInfo.jsp) |
+| 17 | National Folk Museum of Korea (국립민속박물관) | No weekly closure. Mar–Oct 09:00–18:00 (last entry 17:00), **Wednesdays until 20:00 (last entry 19:00)**; Nov–Feb 09:00–17:00 (last entry 16:00), no evening opening. Closed Jan 1, Seollal day (2027-02-07), Chuseok day (2027-09-15). Free (Gyeongbokgung ticket separate). Weekend/holiday indoor access to outdoor exhibition restricted. Hall 1 temporary closure Sep 30–Dec 21, 2026. | 2026-12-22 | [Visitor info](https://www.nfm.go.kr/home/subIndex/1239.do) · [English](http://www.nfm.go.kr/english/subIndex/475.do) · [Evening opening day change](https://www.nfm.go.kr/user/museumbbs/home/1/1243/selectMuseumBbsView.do?column=&museumBbsIdx=14374&page=1&row=10&search=) |
+| 18 | Dongdaemun Design Plaza — DDP (동대문디자인플라자) | 10:00–20:00 daily; some spaces vary by program. Closed Jan 1, Seollal day, Chuseok day. Free to enter. No separate last-entry time published. VisitKorea notes Sallimteo closes the 3rd Monday each month. | 2026-12-22 | [VisitSeoul](https://korean.visitseoul.net/attractions/Dongdaemun-Design-Plaza-kr/KOP024679) · [ddp.or.kr](https://ddp.or.kr/) · [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=67162) |
+| 19 | Ikseon-dong Hanok Street (익선동 한옥거리) | Open alley neighbourhood — always accessible, open all year round; hours vary by shop. Free; no parking listed. | 2026-12-22 | [VisitKorea](https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=14709) · [VisitSeoul](https://korean.visitseoul.net/attractions/%EC%9D%B5%EC%84%A0%EB%8F%99%ED%95%9C%EC%98%A5%EA%B1%B0%EB%A6%AC/KOP037008) |
+| 20 | Jogyesa Temple (조계사) | Open 24 hours, year-round, free (VisitKorea). Hours can differ with Buddhist services; halls may be in use. | 2026-12-22 | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=111552) · [jogyesa.kr](https://www.jogyesa.kr/) |
+| 21 | Bongeunsa Temple (봉은사) | 05:00–22:00 daily, year-round, free (VisitKorea). No separate last-entry time published. Temple hours may differ with ceremonies. | 2026-12-22 | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=104722) · [bongeunsa.org](http://www.bongeunsa.org/) |
+| 22 | Gwangjang Market — Food Alley (광장시장 먹자골목) | Food alley 09:00–23:00 daily, **open year-round including Sundays**. General market 09:00–18:00 and vintage shops 10:00–19:00 are closed Sundays, open on public holidays (official market site). Individual stalls vary. | 2026-12-22 | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=106345) · [kwangjangmarket.co.kr](http://www.kwangjangmarket.co.kr/?page_id=2213) · [VisitSeoul](https://korean.visitseoul.net/area/%EA%B4%91%EC%9E%A5%EC%8B%9C%EC%9E%A5/KOP000286) |
+| 23 | N Seoul Tower Plaza (서울타워플라자) | 1F–4F of YTN Seoul Tower. Weekdays 10:00–22:30; weekends & public holidays 10:00–23:00; open 365 days; free to enter the plaza. Separate from the N Seoul Tower observatory (5F–T7) whose VisitKorea planned closure is Jan–Mar 2027 — plaza restaurants/cafés listed as operating as normal. 3F broadcast security zone. | 2026-12-22 | [seoultower.co.kr FAQ](https://www.seoultower.co.kr/intro/faq) · [Plaza stores](https://www.seoultower.co.kr/store/plaza) · [VisitSeoul](https://korean.visitseoul.net/attractions/%EB%82%A8%EC%82%B0%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C/KOP000036) |
+| 24 | Lotte World Tower Seoul Sky (롯데월드타워 서울스카이) | 2026: 10:30–22:00 Sun–Thu / 10:30–23:00 Fri–Sat. **From 2027-01-01: 10:00–21:00 Sun–Thu / 10:00–22:00 Fri–Sat.** Ticket sales and admission end 1 hour before closing (2027 last entry 20:00 / 21:00). Open 365 days. Adult ₩33,000, child ₩29,000. Special dates not modelled (Dec 24/25/31 2026 → 23:59; Jan 1–2 2027 → 22:00; Jan 3–7 → 21:00). Calendar posted through 2027-01-31 only → data note after that. Sky Bridge closed Nov 30, 2026–Feb 28, 2027. | 2026-12-22 | [Official hours calendar](https://seoulsky.lotteworld.com/guide/hours) · [VisitSeoul](https://english.visitseoul.net/attractions/SeoulSky_/44181/) · [VisitKorea](https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=65750) |
+| 25 | Starfield Library — COEX Mall (별마당 도서관) | Daily 10:30–22:00, year-round, free (B1 of COEX Mall). No separate last-entry time published. | 2026-12-22 | [starfield.co.kr](https://www.starfield.co.kr/coexmall/starfieldLibrary/library.do?ud1=101933) · [VisitSeoul](https://korean.visitseoul.net/attractions/%EB%B3%84%EB%A7%88%EB%8B%B9-%EB%8F%84%EC%84%9C%EA%B4%80/KOP026558) |
+| 26 | The Hyundai Seoul (더현대 서울) | Mon–Thu 10:30–20:00; Fri–Sun 10:30–20:30; dining 10:30–22:00. Closed **once a month on Mondays** (date changes monthly and is posted only for the current month → data note). Free to enter. | 2026-12-22 | [ehyundai.com](https://www.ehyundai.com/DP/lang/en/DP000014.do?branchCd=B00140000) · [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=1583549) |
+| 27 | Seoul Forest (서울숲) | Park open 24 hours year-round, free. Insect Garden 10:00–17:00 (winter 10:00–16:00), Butterfly Garden 10:00–17:00 May–Oct (closed Nov–Apr), both closed Mondays; Ecological Forest 05:30–21:30; Visitor Center 09:00–18:00. App checks the park only. | 2026-12-22 | [parks.seoul.go.kr hours](https://parks.seoul.go.kr/mini/content.do?key=2605260009) · [seoulforest.or.kr](https://seoulforest.or.kr/info/park-info) |
+| 28 | Banpo Hangang Park & Moonlight Rainbow Fountain (반포한강공원) | Park open 24 hours year-round, free. Fountain seasonal: official park page lists April–October, daily 4–5 shows of 20 min (2026 times 12:00, 19:30, 20:00, 20:30, 21:00; +21:30 peak). 2026 season Mar 15–Oct 31; **2027 dates not announced** → data note. Cancelled for rain/wind/turbidity. | 2026-12-22 | [hangang.seoul.go.kr](https://hangang.seoul.go.kr/www/contents/663.do?mid=463) · [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=91983) · [VisitSeoul](https://korean.visitseoul.net/nature/%EB%B0%98%ED%8F%AC-%ED%95%9C%EA%B0%95%EA%B3%B5%EC%9B%90/KOP003968) |
+| 29 | Seongsu-dong (성수동) | Open street neighbourhood; VisitSeoul lists Seongsu Yeonmujang-gil as open 24 hours. Cafés, flagships and pop-ups set their own hours; many cafés close Mondays. | 2026-12-22 | [VisitSeoul](https://english.visitseoul.net/editorspicks/2026-Seongsu/ENNky3epf) · [VisitSeoul local tour](https://english.visitseoul.net/editorspicks/Seongsu-dong/ENNg9y9rs) · [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=249795) |
+| 30 | Hongdae & Yeonnam-dong (홍대·연남동) | Open street neighbourhood — no gate or opening hours; shops/cafés/clubs set their own (hours vary by shop; some Yeonnam cafés close Mon/Tue). Busking busiest Fri/weekend evenings. | 2026-12-22 | [VisitSeoul Hongdae](https://english.visitseoul.net/editorspicks/hongdae/ENN12shly) · [VisitSeoul Yeontral Park](https://korean.visitseoul.net/editorspicks/%EB%96%A0%EC%98%A4%EB%A5%B4%EB%8A%94-%ED%95%AB%ED%94%8C%EB%A0%88%EC%9D%B4%EC%8A%A4-%EC%97%B0%ED%8A%B8%EB%9F%B4%ED%8C%8C%ED%81%AC/KON032114) |
+| 31 | Myeongdong & Night Market (명동·명동 야시장) | VisitKorea lists Myeongdong as always open, year-round, free; shops keep their own hours. Street-food stalls licensed by Jung-gu: may start 15:00 winter weekdays (16:00 summer), 14:00 weekends/holidays (2016 district notice via Yonhap); no official closing time; each stall works every other day. VisitKorea's 2019 guide: weekday 17:00–23:00, weekend 14:00–23:00. | 2026-12-22 | [VisitKorea](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=111912) · [VisitSeoul](https://english.visitseoul.net/area/Myeong-dong/ENP000067) · [Yonhap 2016](https://www.yna.co.kr/view/AKR20160620054500004) |
+| 32 | Itaewon (이태원) | Open neighbourhood — public streets with no gate or opening hours; businesses set their own. Tourist Information Center in Itaewon Station Exit 1: 10:00–19:00, closed Seollal & Chuseok day. | 2026-12-22 | [VisitSeoul](https://korean.visitseoul.net/attractions/%EC%9D%B4%ED%83%9C%EC%9B%90-%EA%B1%B0%EB%A6%AC/KOP002077) · [Tourist info center](https://korean.visitseoul.net/attractions/%EC%9D%B4%ED%83%9C%EC%9B%90-%EA%B4%80%EA%B4%91%EC%95%88%EB%82%B4%EC%86%8C%EC%A7%80%ED%95%98/KOP027218) |
+
+### New rule types introduced in v3
+
+- **Seasonal + weekday override** — National Folk Museum: Wednesday evenings only March–October.
+- **Date-bounded weekday windows** — Seoul Sky: 2026 hours through Dec 31, 2026; 2027 hours from Jan 1, 2027.
+- **holidayOpen for Seoul Museum of History** — opens on a Monday public holiday and does not shift its closure.
+- **Data note types** — `monthly-closure-notice` (The Hyundai Seoul), `seasonal-feature-notice` (Banpo fountain),
+  `calendar-not-published` with `publishedThrough` (Seoul Sky), alongside the v2 `lunar-holiday-closure`.
+- **Setting tag** — every place has `setting: 'indoor' | 'outdoor' | 'mixed'`, shown in the receipt.
 
 ## Official 2027 Korean public holidays (verified 2026-12-22)
 
@@ -56,7 +92,8 @@ Oct 12, Dec 28) and the day after Seollal (Feb 10) close all four palaces.
 
 ## Transfer-time estimates (not live traffic)
 
-`src/data/transferTimes.ts` stores conservative planning buffers between the 12 places, built from
+`src/data/transferTimes.ts` stores conservative planning buffers between the 32 places in 12 planning
+zones, built from
 the Seoul subway map, walking distance and known direct links (e.g. Gyeongbokgung → Bukchon
 10–15 min, Jongno → Namsan 20–30 min, Namsangol ↔ Cafe Dalgang 2–5 min). `minutes` is the
 conservative high end the schedule must leave; the UI always labels these as estimates
@@ -74,7 +111,15 @@ conservative high end the schedule must leave; the UI always labels these as est
 - **Live traffic / real-time routing.** Transfer times are conservative estimates, not live
   routing; arrival times are user-entered.
 - **Shops inside areas.** Bukchon is checked at Red Zone level only (the restriction applies to
-  the zone, not all of Bukchon).
+  the zone, not all of Bukchon). For Gwangjang Market the entry models the food alley; the
+  general market closes Sundays. For Seoul Forest the park is checked (open 24h); the Insect and
+  Butterfly Gardens close on Mondays. For Ikseon-dong, Seongsu-dong, Hongdae/Yeonnam-dong,
+  Myeongdong and Itaewon, the street is always open and individual shops keep their own hours.
+- **Unpublished details become data notes.** The Hyundai Seoul's monthly Monday closure (posted
+  only for the current month), Banpo's 2027 fountain season (not announced), and Seoul Sky's
+  date-by-date calendar after Jan 31, 2027 — each raises a data note instead of a guessed date.
+  Seoul Sky's special dates (Dec 24/25/31 2026 close 23:59; Jan 1–2 2027 close 22:00; Jan 3–7 at
+  21:00) are in the caveat and not modelled.
 - **Secret Garden (Huwon) timed tours.** Mentioned in the caveat; quota/timed entry is not
   checked.
 - **Real-time data.** No live congestion, weather, or transit disruption.

@@ -33,7 +33,7 @@ export function EvaluationPanel() {
 
         <div className="table-scroll">
           <table className="eval-table" data-testid="eval-method-table">
-            <caption>Measured by re-running the 40 hand-verified itineraries on the bundled engine</caption>
+            <caption>Measured by re-running the {evaluation.total} hand-verified itineraries on the bundled engine</caption>
             <thead>
               <tr>
                 <th scope="col">Check</th>

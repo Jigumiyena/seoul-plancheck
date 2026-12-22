@@ -1,5 +1,6 @@
 /**
- * 40 public evaluation itineraries with a HUMAN-VERIFIED ground truth.
+ * 55 public evaluation itineraries with a HUMAN-VERIFIED ground truth (v3: the
+ * original 40 plus 15 cases for the 20 places added in v3.0.0).
  *
  * IMPORTANT: the expected verdicts below were written by hand from the official
  * sources (Korea Heritage Service visiting hours, Seoul Bukchon Red Zone notice,
@@ -8,7 +9,7 @@
  * evaluation in `src/eval/benchmark.ts` compares the engine's output with this
  * fixed answer key.
  *
- * Groups (40 total):
+ * Groups (55 total):
  *   valid             8  — normal itineraries that should pass
  *   closure-holiday   8  — regular closure days and holiday-shift exceptions
  *   hours             6  — last-entry / closing / opening time traps
@@ -16,6 +17,7 @@
  *   overlap-transfer  6  — time overlaps and tight transfers (v2 checks)
  *   backup-failure    4  — the usual backup fails for the same holiday reason
  *   data-gap          4  — outside 2027 holiday data / planned notice / unpublished lunar closure
+ *   v3-places        15  — closures, last-entry, extended hours & data notes for the 20 new v3 places
  */
 
 import type { IssueType, ItineraryStop } from '../engine/types';
@@ -27,7 +29,8 @@ export type EvalGroup =
   | 'bukchon-window'
   | 'overlap-transfer'
   | 'backup-failure'
-  | 'data-gap';
+  | 'data-gap'
+  | 'v3-places';
 
 export const EVAL_GROUP_LABELS: Record<EvalGroup, string> = {
   valid: 'Normal day — should pass',
@@ -37,6 +40,7 @@ export const EVAL_GROUP_LABELS: Record<EvalGroup, string> = {
   'overlap-transfer': 'Overlap & transfer buffer',
   'backup-failure': 'Backup plan fails too',
   'data-gap': 'Data gap & planned notice',
+  'v3-places': 'v3 new places — museums, towers, markets & areas',
 };
 
 export interface EvalItinerary {
@@ -605,6 +609,191 @@ export const EVAL_ITINERARIES: EvalItinerary[] = [
       note: 'VisitKorea lists a planned temporary observatory closure for Jan–Mar 2027 (remodeling). It is an advance notice, not a daily status confirmation — the app flags the closure and the planned-notice uncertainty.',
     },
   },
+  // ------------------------------------------- H. v3 new places (15)
+  {
+    id: 'V1',
+    group: 'v3-places',
+    title: 'Monday MMCA Seoul → Jogyesa → Gwangjang food alley',
+    date: '2027-01-11',
+    stops: [
+      stop('v1-1', 'mmca-seoul', '10:00', 120),
+      stop('v1-2', 'jogyesa', '12:20', 60),
+      stop('v1-3', 'gwangjang-market', '13:40', 60),
+    ],
+    expected: {
+      verdict: 'valid',
+      issues: [],
+      note: 'Mon Jan 11, 2027 (no holiday). MMCA Seoul has no weekly closure — open Mon 10:00–18:00; Jogyesa is open 24 hours year-round (VisitKorea); Gwangjang food alley is open daily 09:00–23:00 including Sundays (VisitKorea/VisitSeoul). Gaps 20/20 min ≥ conservative 15/15 min (same Jongno zone).',
+    },
+  },
+  {
+    id: 'V2',
+    group: 'v3-places',
+    title: 'War Memorial of Korea on an ordinary Monday',
+    date: '2027-01-11',
+    stops: [stop('v2-1', 'war-memorial-of-korea', '10:00', 90)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['closed'],
+      note: 'Official War Memorial visiting guide: closed every Monday (09:30–17:40, last entry 17:00, free). Mon Jan 11, 2027 is a normal Monday.',
+    },
+  },
+  {
+    id: 'V3',
+    group: 'v3-places',
+    title: 'War Memorial of Korea on the Tuesday after 삼일절',
+    date: '2027-03-02',
+    stops: [stop('v3-1', 'war-memorial-of-korea', '10:00', 90)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['closed'],
+      note: 'Official rule: when a holiday period includes a Monday, the memorial is closed the day after the holiday period (holiday-shift). Mar 1, 2027 (Mon) is 삼일절, so the Monday closure moves to Tue Mar 2.',
+    },
+  },
+  {
+    id: 'V4',
+    group: 'v3-places',
+    title: 'War Memorial of Korea at 17:10 — after the 17:00 last entry',
+    date: '2027-01-06',
+    stops: [stop('v4-1', 'war-memorial-of-korea', '17:10', 30)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['hours'],
+      note: 'Official hours: 09:30–17:40 with entrance closing at 17:00. 17:10 is past last entry even though the memorial closes at 17:40.',
+    },
+  },
+  {
+    id: 'V5',
+    group: 'v3-places',
+    title: 'Leeum at 17:40 — after the 17:30 ticket-sales cutoff',
+    date: '2027-01-06',
+    stops: [stop('v5-1', 'leeum-museum', '17:40', 30)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['hours'],
+      note: 'Leeum official visit page: Tue–Sun 10:00–18:00, ticket sales close (매표 마감) at 17:30. Arriving 17:40 is too late for entry.',
+    },
+  },
+  {
+    id: 'V6',
+    group: 'v3-places',
+    title: 'Seoul Museum of History opens on 삼일절 (Monday public holiday)',
+    date: '2027-03-01',
+    stops: [stop('v6-1', 'seoul-museum-of-history', '10:00', 90)],
+    expected: {
+      verdict: 'valid',
+      issues: [],
+      note: 'Official visitor page: closed every Monday, but it does not close when Monday is a public holiday under the public-holiday regulations. Mar 1, 2027 is 삼일절 (Monday); hours 09:00–18:00 with last admission 17:30, so 10:00–11:30 fits.',
+    },
+  },
+  {
+    id: 'V7',
+    group: 'v3-places',
+    title: 'Seoul Museum of History stays open on the Tuesday after 삼일절',
+    date: '2027-03-02',
+    stops: [stop('v7-1', 'seoul-museum-of-history', '10:00', 90)],
+    expected: {
+      verdict: 'valid',
+      issues: [],
+      note: 'The museum opens on a Monday public holiday and does not move its closure to Tuesday (unlike the Korea Heritage Service palaces). Tue Mar 2, 2027 is open 09:00–18:00 (last admission 17:30).',
+    },
+  },
+  {
+    id: 'V8',
+    group: 'v3-places',
+    title: 'National Folk Museum on a May Wednesday evening (extended to 20:00)',
+    date: '2027-05-12',
+    stops: [stop('v8-1', 'national-folk-museum', '19:00', 60)],
+    expected: {
+      verdict: 'valid',
+      issues: [],
+      note: 'Official visitor page: March–October Wednesday evening opening 09:00–20:00 with last entry 19:00 (no weekly closure; closed only Jan 1, Seollal day and Chuseok day). Wed May 12, 2027: 19:00–20:00 fits exactly.',
+    },
+  },
+  {
+    id: 'V9',
+    group: 'v3-places',
+    title: 'National Folk Museum in winter at 16:10 — after the 16:00 last entry',
+    date: '2027-01-13',
+    stops: [stop('v9-1', 'national-folk-museum', '16:10', 60)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['hours'],
+      note: 'Official visitor page: November–February 09:00–17:00 with last entry 16:00, and no Wednesday evening opening in winter. Wed Jan 13, 2027 at 16:10 is past last entry.',
+    },
+  },
+  {
+    id: 'V10',
+    group: 'v3-places',
+    title: 'DDP on Chuseok day (2027-09-15)',
+    date: '2027-09-15',
+    stops: [stop('v10-1', 'ddp', '10:00', 60)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['closed'],
+      note: 'Official DDP operating information (and VisitKorea): closed on Jan 1 and on the days of Seollal and Chuseok. Sep 15, 2027 is Chuseok day.',
+    },
+  },
+  {
+    id: 'V11',
+    group: 'v3-places',
+    title: 'N Seoul Tower Plaza during the observatory’s planned Jan–Mar 2027 closure',
+    date: '2027-02-10',
+    stops: [stop('v11-1', 'n-seoul-tower-plaza', '18:00', 60)],
+    expected: {
+      verdict: 'valid',
+      issues: [],
+      note: 'YTN Seoul Tower (Seoul Tower Plaza, 1F–4F) is open 365 days, weekdays 10:00–22:30. The VisitKorea planned closure covers the N Seoul Tower observatory (5F–T7) only; the plaza and its restaurants/cafés are listed as operating as normal.',
+    },
+  },
+  {
+    id: 'V12',
+    group: 'v3-places',
+    title: 'Gwangjang Market food alley on a Sunday',
+    date: '2027-01-10',
+    stops: [stop('v12-1', 'gwangjang-market', '10:00', 60)],
+    expected: {
+      verdict: 'valid',
+      issues: [],
+      note: 'VisitKorea/VisitSeoul: the food alley (먹자골목) runs 09:00–23:00 and is open year-round including Sundays. The general market (09:00–18:00) is closed on Sundays per the official market site — this place entry models the food alley.',
+    },
+  },
+  {
+    id: 'V13',
+    group: 'v3-places',
+    title: 'Seoul Sky at 20:30 on a weekday in Jan 2027 — after the 20:00 last entry',
+    date: '2027-01-13',
+    stops: [stop('v13-1', 'seoul-sky', '20:30', 60)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['hours'],
+      note: 'Official Seoul Sky calendar from Jan 1, 2027: 10:00–21:00 Sun–Thu (10:00–22:00 Fri–Sat), with ticket sales and admission ending 1 hour before closing → last entry 20:00 on Wed Jan 13. 20:30 is too late.',
+    },
+  },
+  {
+    id: 'V14',
+    group: 'v3-places',
+    title: 'Seoul Sky on Feb 10, 2027 — hours calendar not published past Jan 31',
+    date: '2027-02-10',
+    stops: [stop('v14-1', 'seoul-sky', '18:00', 60)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['data-gap'],
+      note: '18:00 fits the posted 2027 pattern (Wed 10:00–21:00, last entry 20:00), but the official Seoul Sky calendar listed dates only through Jan 31, 2027 when checked on 2026-12-22 — hours after that are not published yet.',
+    },
+  },
+  {
+    id: 'V15',
+    group: 'v3-places',
+    title: 'The Hyundai Seoul on a Friday at 20:00 — fits, but the monthly Monday closure is posted month by month',
+    date: '2027-01-08',
+    stops: [stop('v15-1', 'the-hyundai-seoul', '20:00', 30)],
+    expected: {
+      verdict: 'invalid',
+      issues: ['data-gap'],
+      note: 'Official site: Fri–Sun 10:30–20:30, so Fri Jan 8, 2027 20:00–20:30 fits. VisitKorea lists a closure once a month on Mondays, and the store posts only the current month’s closed day — the app flags a data note instead of guessing a date.',
+    },
+  },
 ];
 
 export const EVAL_COUNTS_BY_GROUP: Record<EvalGroup, number> = EVAL_ITINERARIES.reduce(
@@ -620,5 +809,6 @@ export const EVAL_COUNTS_BY_GROUP: Record<EvalGroup, number> = EVAL_ITINERARIES.
     'overlap-transfer': 0,
     'backup-failure': 0,
     'data-gap': 0,
+    'v3-places': 0,
   } as Record<EvalGroup, number>,
 );

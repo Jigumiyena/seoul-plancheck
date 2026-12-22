@@ -404,7 +404,7 @@ describe('Zero-DB share URL (fragment, no personal data) — re-validates on ope
   });
 });
 
-describe('40-itinerary evaluation — v2 agrees with the human answer key', () => {
+describe('55-itinerary evaluation — v2 agrees with the human answer key', () => {
   it('every eval itinerary passes the v2 check against its expected issue set', () => {
     for (const itinerary of EVAL_ITINERARIES) {
       const result = checkV2(itinerary);

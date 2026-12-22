@@ -16,20 +16,25 @@ export type PlaceCategory =
   | 'attraction'
   | 'transport';
 
-export interface SeasonWindow {
-  months: number[];
-  opens: string;
-  lastEntry: string;
-  closes: string;
-  label: string;
-}
-
 export interface DayWindow {
   days: number[];
   opens: string;
   lastEntry: string;
   closes: string;
   label: string;
+  /** Optional ISO date range (inclusive) when a window applies only to certain dates. */
+  from?: string;
+  to?: string;
+}
+
+export interface SeasonWindow {
+  months: number[];
+  opens: string;
+  lastEntry: string;
+  closes: string;
+  label: string;
+  /** Weekday-specific hours inside this season (e.g. Wednesday evening opening). */
+  weekdayOverrides?: DayWindow[];
 }
 
 export interface TimeWindow {
@@ -70,9 +75,19 @@ export interface SpecialClosure {
   planned?: boolean;
 }
 
+export type PlaceDataGapType =
+  | 'lunar-holiday-closure'
+  | 'monthly-closure-notice'
+  | 'seasonal-feature-notice'
+  | 'calendar-not-published';
+
 export interface PlaceDataGap {
-  type: 'lunar-holiday-closure';
+  type: PlaceDataGapType;
   message: string;
+  /** Short headline shown in the data notes list (a sensible default exists per type). */
+  headline?: string;
+  /** For calendar-not-published: last date the official calendar currently covers. */
+  publishedThrough?: string;
 }
 
 export interface FirstMondayClosure {
@@ -93,12 +108,16 @@ export interface TemporaryHours {
   badge: BadgeKind;
 }
 
+export type PlaceSetting = 'indoor' | 'outdoor' | 'mixed';
+
 export interface Place {
   id: string;
   name: string;
   koreanName: string;
   category: PlaceCategory;
   area: string;
+  /** Indoor / outdoor / mixed — used to explain what kind of stop it is (e.g. indoor backup). */
+  setting: PlaceSetting;
   summary: string;
   /** Adult foreign-visitor admission in KRW; 0 = free; null = varies / not listed. */
   admissionKrw: number | null;
@@ -233,7 +252,7 @@ export interface ItineraryCounts {
   closed: number;
 }
 
-/** Broad issue categories shared by the UI summaries and the 40-itinerary evaluation. */
+/** Broad issue categories shared by the UI summaries and the 55-itinerary evaluation. */
 export type IssueType = 'closed' | 'hours' | 'window' | 'overlap' | 'transfer' | 'backup' | 'data-gap';
 
 export interface StopConflict {
@@ -291,7 +310,10 @@ export interface TransferEstimate {
 export type DataWarningCode =
   | 'HOLIDAY_DATA_UNAVAILABLE'
   | 'PLANNED_CLOSURE_NOTICE'
-  | 'UNPUBLISHED_LUNAR_CLOSURE';
+  | 'UNPUBLISHED_LUNAR_CLOSURE'
+  | 'MONTHLY_CLOSURE_NOTICE'
+  | 'SEASONAL_FEATURE_NOTICE'
+  | 'CALENDAR_NOT_PUBLISHED';
 
 export interface DataWarning {
   id: string;
