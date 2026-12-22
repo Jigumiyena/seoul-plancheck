@@ -10,7 +10,7 @@ region `ap-southeast-2` Sydney, AWS Amplify Gen 3 **Basic** plan).
 | AWS Amplify Hosting / Gen 3 app (Basic) | **$0** | Yes — static Vite build | Basic: 25 apps, 2 backends, 5 vCPU-h compute (including builds), 400 GB-h memory, 1M CDN requests, 100 GB transfer. "Amplify never bills you on Basic" — a used-up allowance pauses until next month. |
 | Amplify Postgres / data API / auth | **$0** | **No** | Not created. No database or auth checkbox was selected. |
 | Amazon Bedrock / any LLM | **$0** | **No** | No AI at runtime. The rule engine is deterministic TypeScript. |
-| Map SDK / Places API | **$0** | **No** | Plain `https://map.naver.com/p/search/...` links only. No SDK, no API key. |
+| Map SDK / Places API | **$0** | **No** | Plain `https://map.naver.com/p/search/...` search links only, shown in the UI as **Open map ↗**. No SDK, no API key. |
 | Custom domain / Route 53 / ACM | **$0** | **No** | Default Amplify domain: `https://seoul-plancheck.amplify.app`. |
 | S3 / CloudFront / Lambda (separate) | **$0** | **No** | Not created. |
 | SES (email) | **$0** | **No** | No accounts, no email. |

@@ -243,8 +243,9 @@ function StopBlock({
               href={`https://map.naver.com/p/search/${encodeURIComponent(place.mapQuery)}`}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label={`Open map for ${place.name} (opens in a new tab)`}
             >
-              NAVER Map ↗
+              Open map ↗
             </a>
           </div>
         </div>

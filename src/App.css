@@ -1954,6 +1954,12 @@
   font-size: 0.78rem;
 }
 
+/* WCAG 2.2 AA target size (2.5.8, 24 x 24 px): the 0.78rem source links were only ~12 px tall. */
+.eval-sources a {
+  display: inline-block;
+  padding: 4px 0;
+}
+
 .source-date-note {
   font-size: 0.72rem;
   color: var(--ink-soft);
@@ -2068,6 +2074,12 @@
 
   .eval-body {
     padding: 0 14px 16px;
+  }
+
+  /* iOS Safari zooms the whole page when a text input under 16 px gets focus. */
+  .picker-search input,
+  .share-result input {
+    font-size: 16px;
   }
 }
 

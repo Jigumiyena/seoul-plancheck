@@ -1,19 +1,19 @@
 {
   "name": "seoul-plancheck",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Seoul PlanCheck — Check it. Fix it. Keep your Seoul day. Deterministic whole-itinerary checker with overlap/transfer detection, one-click Fix my day, real 2027 Korean holidays, zero-DB share links and a 40-itinerary public evaluation.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "verify:dist": "node scripts/verify-dist.mjs",
     "preview": "vite preview",
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
     "eval": "vitest run src/eval/__tests__/benchmark.test.ts --reporter=verbose"
-
   },
   "dependencies": {
     "react": "^19.3.1",

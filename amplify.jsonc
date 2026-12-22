@@ -1,0 +1,20 @@
+// AWS Amplify Gen 3 app configuration (aws-amplify skill v3: core-app.md, core-routes.md).
+// The live app "seoul-plancheck" was created in the Amplify Gen 3 console (ap-southeast-2,
+// Basic plan) and is redeployed today by uploading the prebuilt dist/ zip ("My file contains
+// built assets") — that console path does not read this file. It is kept in version control so
+// a CLI deploy (`aws amplifygen3 deploy --app seoul-plancheck -e production`) builds the same
+// static Vite app: npm ci → npm run build → dist/.
+//
+// No `spa_fallback`: this app has no path-based client routes (every view is the single page,
+// state travels in the #plan= URL fragment, which the server never sees), and the live site
+// answers unknown paths with a genuine HTTP 404. A fallback would turn those into soft-200
+// HTML responses. Add `"spa_fallback": "/index.html"` here (never a "/*" route, which would
+// also answer /assets/*.js) only if real path routes are added later.
+{
+  "name": "seoul-plancheck",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  }
+}

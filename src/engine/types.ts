@@ -127,7 +127,7 @@ export interface Place {
   /** Curated alternatives, in preference order. Each is re-validated on the date. */
   alternatives: string[];
   suggestedMinutes: number;
-  /** Text query for a plain NAVER Map search link — no map SDK, no API key. */
+  /** Text query for a plain map-search link ("Open map ↗") — no map SDK, no API key. */
   mapQuery: string;
 }
 

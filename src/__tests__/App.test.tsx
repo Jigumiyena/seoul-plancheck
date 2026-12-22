@@ -363,4 +363,17 @@ describe('Seoul PlanCheck v2 UI', () => {
     const link = within(receipt).getByRole('link', { name: /View official source/i });
     expect(link).toHaveAttribute('href', expect.stringContaining('royal.khs.go.kr'));
   });
+
+  it('map links use neutral visible text (Open map ↗) and never show a third-party map brand', () => {
+    render(<App />);
+    const links = screen.getAllByRole('link', { name: /Open map for Gyeongbokgung Palace/i });
+    expect(links.length).toBeGreaterThanOrEqual(1);
+    for (const link of links) {
+      expect(link).toHaveTextContent(/^Open map ↗$/);
+      expect(link).toHaveAttribute('href', expect.stringContaining('map.naver.com/p/search/Gyeongbokgung'));
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    }
+    expect(document.body).not.toHaveTextContent('NAVER Map');
+  });
 });

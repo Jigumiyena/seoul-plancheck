@@ -4,12 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0d4f3c" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="color-scheme" content="light" />
     <meta
       name="description"
       content="Seoul PlanCheck — check your Seoul day against official hours, 2027 Korean holidays, overlap and transfer buffers, then fix it in one click. Every verdict comes with a verified source."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Seoul PlanCheck — Check it. Fix it. Keep your Seoul day.</title>
+    <!-- The production build adds a Content-Security-Policy meta and app-version meta here (vite.config.ts, build only):
+         the Amplify Gen 3 amplify.app CDN adds HSTS and X-Content-Type-Options itself but no CSP, and a static Vite
+         site cannot set response headers. See docs/deploy-readiness.md. -->
   </head>
   <body>
     <div id="root"></div>
