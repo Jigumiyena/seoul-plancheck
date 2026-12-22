@@ -16,10 +16,14 @@ import {
   toMinutes,
 } from '../time';
 import { PLACES, PLACE_MAP, getPlace } from '../../data/places';
-import { DEMO_DATE, DEMO_STOPS, SAMPLE_DATE, SAMPLE_STOPS, buildHolidaySet } from '../../data/itinerary';
+import { DEMO_DATE, DEMO_STOPS, SAMPLE_DATE, SAMPLE_STOPS } from '../../data/itinerary';
+import { buildHolidaySet } from '../../data/holidays2027';
 import { BACKUP_FAILURE_MESSAGE } from '../checkItinerary';
 
 const NO_HOLIDAYS = new Set<string>();
+const MONDAY_HOLIDAY_2027_01_04 = new Set(['2027-01-04']);
+const TUESDAY_HOLIDAY_2027_01_05 = new Set(['2027-01-05']);
+const CHRISTMAS_2026 = new Set(['2026-12-25']);
 
 function check(placeId: string, date: string, start: string, durationMin: number, holidays = NO_HOLIDAYS) {
   return checkStop(getPlace(placeId), date, start, durationMin, holidays);
@@ -97,7 +101,7 @@ describe('Gyeongbokgung Palace — Tuesday closure, last entry, seasons', () => 
 });
 
 describe('The holiday-shift rule — the backup can fail too', () => {
-  const mondayHoliday = buildHolidaySet('2027-01-04'); // Monday before Tue Jan 5
+  const mondayHoliday = MONDAY_HOLIDAY_2027_01_04; // Monday before Tue Jan 5
 
   it('closes Gyeongbokgung on Tuesday Jan 5 as usual', () => {
     const result = check('gyeongbokgung', '2027-01-05', '09:30', 90, mondayHoliday);
@@ -132,7 +136,7 @@ describe('The holiday-shift rule — the backup can fail too', () => {
   });
 
   it('when Tuesday itself is a public holiday, Gyeongbokgung opens and closes on Wednesday', () => {
-    const tuesdayHoliday = buildHolidaySet('2027-01-05');
+    const tuesdayHoliday = TUESDAY_HOLIDAY_2027_01_05;
     const tue = check('gyeongbokgung', '2027-01-05', '10:00', 60, tuesdayHoliday);
     expect(tue.verdict).toBe('GO');
     expect(tue.code).toBe('OPEN_HOLIDAY_EXCEPTION');
@@ -169,7 +173,7 @@ describe('Namsangol Hanok Village & Traditional Garden', () => {
   });
 
   it('opens on a Monday that is a public holiday — with no closure shifted to Tuesday', () => {
-    const mondayHoliday = buildHolidaySet('2027-01-04');
+    const mondayHoliday = MONDAY_HOLIDAY_2027_01_04;
     const mon = check('namsangol-hanok-village', '2027-01-04', '10:00', 60, mondayHoliday);
     expect(mon.verdict).toBe('GO');
     expect(mon.code).toBe('OPEN_HOLIDAY_EXCEPTION');
@@ -196,9 +200,9 @@ describe('Namsangol Hanok Village & Traditional Garden', () => {
 });
 
 describe('Cafe Dalgang', () => {
-  it('is closed on Mondays — even when Monday is a holiday (strict weekly closure)', () => {
+  it('is CLOSED on a Monday holiday (strict weekly closure)', () => {
     expect(check('cafe-dalgang', '2027-01-04', '10:00', 45).code).toBe('CLOSED_WEEKDAY');
-    expect(check('cafe-dalgang', '2027-01-04', '10:00', 45, buildHolidaySet('2027-01-04')).verdict).toBe('CLOSED');
+    expect(check('cafe-dalgang', '2027-01-04', '10:00', 45, MONDAY_HOLIDAY_2027_01_04).verdict).toBe('CLOSED');
   });
 
   it('flags a 19:30 arrival for 45 min as CAUTION (closes 20:00)', () => {
@@ -264,7 +268,7 @@ describe('N Seoul Tower Observatory', () => {
   });
 
   it('uses weekend hours on public holidays too', () => {
-    const result = check('n-seoul-tower', '2026-12-25', '22:15', 45, buildHolidaySet('2026-12-25'));
+    const result = check('n-seoul-tower', '2026-12-25', '22:15', 45, CHRISTMAS_2026);
     expect(result.effectiveHours?.label).toBe('Weekends & public holidays');
     expect(result.verdict).toBe('GO');
   });
@@ -349,7 +353,7 @@ describe('Smart Swap — alternatives are re-checked on the same date', () => {
   });
 
   it('the Tuesday after a Monday holiday rejects Deoksugung and picks the museum', () => {
-    const mondayHoliday = buildHolidaySet('2027-01-04');
+    const mondayHoliday = MONDAY_HOLIDAY_2027_01_04;
     const place = getPlace('gyeongbokgung');
     const rec = suggestSwaps(place, { id: 's1', placeId: 'gyeongbokgung', start: '09:30', durationMin: 90 }, '2027-01-05', mondayHoliday, PLACE_MAP);
 
@@ -408,24 +412,35 @@ describe('Smart Swap — alternatives are re-checked on the same date', () => {
 });
 
 describe('Whole-itinerary checks (demo + sample days)', () => {
-  it('the sample Wednesday has every stop GO (4/4)', () => {
-    const result = checkItinerary(SAMPLE_STOPS, SAMPLE_DATE, NO_HOLIDAYS);
+  it('the sample Wednesday (Jan 6, 2027) has every stop GO (4/4) and no conflicts', () => {
+    const result = checkItinerary(SAMPLE_STOPS, SAMPLE_DATE, buildHolidaySet(SAMPLE_DATE));
     expect(result.counts).toEqual({ go: 4, caution: 0, closed: 0 });
     expect(result.failedBackups).toHaveLength(0);
+    expect(result.conflicts).toHaveLength(0);
+    expect(result.overlaps).toHaveLength(0);
+    expect(result.transferConflicts).toHaveLength(0);
+    expect(result.issueTypes).toEqual([]);
   });
 
-  it('Try a Tuesday in Seoul: 6 stops, 2 closed, 1 caution, 3 go', () => {
+  it('Try a Tuesday in Seoul: 6 stops, 2 closed, 1 caution, 3 go — and no overlapping visits (P1-02)', () => {
     const result = checkItinerary(DEMO_STOPS, DEMO_DATE, NO_HOLIDAYS);
     expect(result.results).toHaveLength(6);
     expect(result.counts).toEqual({ go: 3, caution: 1, closed: 2 });
     expect(result.failedBackups).toHaveLength(0);
+    expect(result.overlaps).toHaveLength(0);
+    expect(result.transferConflicts).toHaveLength(0);
+    // P1-02: N Seoul Tower ends 19:00 and Cafe Dalgang starts 19:30 (was a 15-min overlap in v1).
+    const tower = result.results.find((r) => r.place.id === 'n-seoul-tower');
+    const cafe = result.results.find((r) => r.place.id === 'cafe-dalgang');
+    expect(tower?.stop.start).toBe('17:45');
+    expect(toMinutes(tower!.stop.start) + tower!.stop.durationMin).toBeLessThanOrEqual(toMinutes(cafe!.stop.start));
     const gyeongbok = result.results.find((r) => r.place.id === 'gyeongbokgung');
     expect(gyeongbok?.check.verdict).toBe('CLOSED');
     expect(gyeongbok?.recommendation.suggestions[0].placeId).toBe('deoksugung');
   });
 
   it('the same Tuesday with a Monday public holiday triggers the "backup fails too" callout', () => {
-    const mondayHoliday = buildHolidaySet('2027-01-04');
+    const mondayHoliday = MONDAY_HOLIDAY_2027_01_04;
     const result = checkItinerary(DEMO_STOPS, DEMO_DATE, mondayHoliday);
     expect(result.counts.closed).toBe(3); // Gyeongbokgung + Changdeokgung + N Seoul Tower
     expect(result.counts.caution).toBe(1);
@@ -434,6 +449,9 @@ describe('Whole-itinerary checks (demo + sample days)', () => {
     expect(result.failedBackups[0].rejectedPlaceId).toBe('deoksugung');
     const gyeongbok = result.results.find((r) => r.place.id === 'gyeongbokgung');
     expect(gyeongbok?.recommendation.suggestions.some((s) => s.kind === 'place' && s.placeId === 'national-museum-of-korea')).toBe(true);
+    // P1-01: places already in the day (Changdeokgung, Namsangol) are never re-offered or listed as rejected.
+    expect(gyeongbok?.recommendation.rejected.some((item) => item.place.id === 'changdeokgung')).toBe(false);
+    expect(gyeongbok?.recommendation.rejected.some((item) => item.place.id === 'namsangol-hanok-village')).toBe(false);
   });
 
   it('orders results by arrival time', () => {

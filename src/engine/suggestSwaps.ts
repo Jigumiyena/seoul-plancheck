@@ -102,9 +102,12 @@ export function suggestSwaps(
   date: string,
   holidays: Set<string>,
   placeMap: Record<string, Place>,
+  /** Places already in the day — never offered again as a swap candidate. */
+  usedPlaceIds: string[] = [],
 ): SwapRecommendation {
   const suggestions: SwapSuggestion[] = [];
   const rejected: RejectedAlternative[] = [];
+  const used = new Set(usedPlaceIds);
   const current = checkStop(place, date, stop.start, stop.durationMin, holidays);
 
   if (current.verdict === 'GO') {
@@ -129,6 +132,8 @@ export function suggestSwaps(
   for (const alternativeId of place.alternatives) {
     const alternative = placeMap[alternativeId];
     if (!alternative || alternative.id === place.id) continue;
+    // P1-01: never recommend a place that is already in the day.
+    if (used.has(alternative.id)) continue;
     const check = checkStop(alternative, date, stop.start, stop.durationMin, holidays);
     if (check.verdict === 'GO') {
       suggestions.push({

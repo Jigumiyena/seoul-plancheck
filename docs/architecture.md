@@ -1,40 +1,54 @@
 # Architecture
 
-Seoul PlanCheck is a static single-page app with a deterministic rule engine. There is no
+Seoul PlanCheck v2 is a static single-page app with a deterministic rule engine. There is no
 backend, no database, no LLM and no external API at runtime. The whole product is:
 
 ```
 React 19 + Vite 8 + TypeScript 7 (browser)
         │
         ▼
-┌─────────────────────────────────────────────────────────────┐
-│  src/engine/   — pure TypeScript, no I/O, no randomness     │
-│                                                             │
-│  checkStop(place, date, start, durationMin, holidays)       │
-│      │ 1. special closure (planned renovation, New Year)    │
-│      │ 2. recurring gallery closure (first Monday)          │
-│      │ 3. regular weekly closure + holiday exception        │
-│      │ 4. shifted closure (Korea Heritage Service rule)     │
-│      │ 5. restricted visitor window (Bukchon Red Zone)      │
-│      │ 6. opening hours / last entry / closing time        │
-│      ▼                                                      │
-│  suggestSwaps(...)                                          │
-│      │ a. same place, better time (15-min scan)             │
-│      │ b. similar experience — EVERY candidate re-checked   │
-│      │    with checkStop() on the same date & time          │
-│      │ c. keep the place — next open day (14-day horizon)   │
-│      ▼                                                      │
-│  checkItinerary(stops, date, holidays)                      │
-│      │ counts (GO / CAUTION / CLOSED)                       │
-│      │ failedBackups → "the backup plan can fail too"       │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│  src/engine/   — pure TypeScript, no I/O, no randomness                 │
+│                                                                         │
+│  checkStop(place, date, start, durationMin, holidays)                   │
+│      │ 1. special closure (planned notice, New Year)                    │
+│      │ 2. recurring gallery closure (first Monday)                      │
+│      │ 3. regular weekly closure + holiday exception                    │
+│      │ 4. shifted closure (Korea Heritage Service rule)                 │
+│      │ 5. restricted visitor window (Bukchon Red Zone)                  │
+│      │ 6. opening hours / last entry / closing time                    │
+│      ▼                                                                  │
+│  suggestSwaps(..., usedPlaceIds)                                        │
+│      │ a. same place, better time (15-min scan)                         │
+│      │ b. unused similar experience — EVERY candidate re-checked        │
+│      │    with checkStop() on the same date & time                      │
+│      │ c. keep the place — next open day (14-day horizon)               │
+│      ▼                                                                  │
+│  checkItinerary(stops, date, holidays)                                  │
+│      │ counts (GO / CAUTION / CLOSED)                                   │
+│      │ overlaps (every pair) → "Your visits overlap by N minutes."     │
+│      │ transferConflicts → conservative ESTIMATED buffer shortfall     │
+│      │ failedBackups → "the backup plan can fail too"                   │
+│      │ dataWarnings → 2027-only holidays, planned notices, lunar gap    │
+│      │ conflicts + issueTypes                                           │
+│      ▼                                                                  │
+│  fixMyDay(stops, date, holidays)                                        │
+│      │ locked stops are hard constraints (lockPlace / lockTime)         │
+│      │ bounded lowest-cost search: time shift → unused swap →           │
+│      │ day-move suggestion; anything left is Unresolved                 │
+│      ▼                                                                  │
+│  sharePlan.ts — #plan= encode/decode + strict validation (zero DB)      │
+└─────────────────────────────────────────────────────────────────────────┘
         │
         ▼
-src/data/places.ts   — 12 verified places (static, bundled)
-        │                each with verified_on · source_url · caveat
-        ▼
-src/components/      — mobile-first UI: StopCard, Receipt, BeforeAfter,
-                        PlacePicker, HowItWorks
+src/data/places.ts         — 12 verified places (verifiedOn · sourceUrl · caveat)
+src/data/transferTimes.ts  — conservative transfer estimates (labelled, no live traffic)
+src/data/holidays2027.ts   — 24 official 2027 Korean public holidays + sources
+src/data/itinerary.ts      — sample · Tuesday · Tuesday-after-holiday · concierge examples
+src/data/evalItineraries.ts— 40 hand-verified evaluation itineraries + answer key
+src/eval/benchmark.ts      — v1 vs v2 measured benchmark (npm run eval + in-app panel)
+src/components/            — Timeline · BeforeAfter · Receipt · PlacePicker ·
+                             EvaluationPanel · HowItWorks
 ```
 
 ## Why a deterministic engine
@@ -73,18 +87,21 @@ For a date `d`, `getClosureStatus()` checks:
    find the first non-holiday after `c`. If that day is `d`, `d` is CLOSED with
    `CLOSED_SHIFTED_HOLIDAY`.
 
-Worked example (covered by tests):
+Real 2027 example (from the official 2027 월력요항, covered by tests and the one-click
+**Try a Tuesday after a Holiday** demo):
 
-| Date | Holiday? | Gyeongbokgung (closed Tue) | Deoksugung (closed Mon) |
-|---|---|---|---|
-| Mon Jan 4, 2027 | public holiday | open | open (holiday exception) |
-| Tue Jan 5, 2027 | normal | **closed** (regular Tuesday) | **closed** (Monday's closure moved here) |
-| Wed Jan 6, 2027 | normal | open | open |
+| Date | Holiday? | Gyeongbokgung (closed Tue) | Deoksugung (closed Mon) | Changdeokgung (closed Mon) |
+|---|---|---|---|---|
+| Mon Mar 1, 2027 | 삼일절 (public holiday) | open | open (holiday exception) | open (holiday exception) |
+| Tue Mar 2, 2027 | normal | **closed** (regular Tuesday) | **closed** (Monday's closure moved here) | **closed** (shifted) |
+| Wed Mar 3, 2027 | normal | open | open | open |
 
-So the usual "Tuesday Gyeongbokgung → Deoksugung" swap fails on that Tuesday. Smart Swap
-re-runs `checkStop()` for every alternative on the same date and rejects Deoksugung,
-Changdeokgung, Changgyeonggung and Sungnyemun with `CLOSED_SHIFTED_HOLIDAY`, then offers the
-National Museum of Korea (open Tuesday) or moving the day to Wednesday.
+So the usual "Tuesday Gyeongbokgung → Deoksugung" swap fails on Mar 2. Smart Swap re-runs
+`checkStop()` for every unused alternative on the same date and rejects Deoksugung,
+Changdeokgung and Changgyeonggung with `CLOSED_SHIFTED_HOLIDAY`, then offers the National
+Museum of Korea (open Tuesday) or moving the day. The 2027 calendar also produces the same
+all-palace-closed Tuesday on Feb 10, May 4, Jul 20, Aug 17, Sep 17 (Gyeongbokgung only),
+Oct 5, Oct 12 and Dec 28.
 
 ## Verdict rules
 
@@ -97,27 +114,94 @@ National Museum of Korea (open Tuesday) or moving the day to Wednesday.
 | `RESTRICTED_OVERRUN` | CAUTION | Red Zone visit would run past 17:00 (fine risk up to ₩100,000). |
 | `CLOSED_WEEKDAY` | CLOSED | Regular closure day. |
 | `CLOSED_SHIFTED_HOLIDAY` | CLOSED | Regular closure moved here after a holiday. |
-| `CLOSED_SPECIAL` | CLOSED | Dated notice: N Seoul Tower observatory Jan–Mar 2027; museum New Year's Day. |
+| `CLOSED_SPECIAL` | CLOSED | Dated notice: N Seoul Tower observatory Jan–Mar 2027 (planned), museum New Year's Day. |
 | `CLOSED_FIRST_MONDAY` | CLOSED | Museum galleries on the first Monday of Mar / Jun / Sep / Dec. |
 | `TOO_LATE_FOR_LAST_ENTRY` | CLOSED | Arrival is after last entry (even if the gate is still open). |
 | `RESTRICTED_OUTSIDE_WINDOW` | CLOSED | Red Zone before 10:00 or after 17:00. |
 
+## Whole-day checks (v2)
+
+- **Overlap** — for every pair sorted by arrival time, if the later visit starts before the
+  earlier one ends: `overlaps[]` with `overlapMin` and a plain-English reason
+  (`You're still at Gyeongbokgung Palace (until 11:00 AM) when your … visit begins at 10:00 AM.`).
+  Both places can still be individually `GO`; the whole day is not.
+- **Transfer buffer** — for each consecutive non-overlapping pair, `getTransferEstimate()`
+  returns a conservative `minutes` (the high end of its published range). If the gap is smaller,
+  `transferConflicts[]` records `gapMin`, `requiredMin`, `shortfallMin` and states clearly that
+  the time is an estimate with no live traffic.
+- **Data warnings** — `HOLIDAY_DATA_UNAVAILABLE` (date outside 2027), `PLANNED_CLOSURE_NOTICE`
+  (N Seoul Tower planned notice), `UNPUBLISHED_LUNAR_CLOSURE` (museum on Seollal/Chuseok 2027).
+- **Backup failure** — a non-GO stop whose rejected alternatives include a
+  `CLOSED_SHIFTED_HOLIDAY` candidate (`failedBackups`).
+
 ## Smart Swap
 
-`suggestSwaps(place, stop, date, holidays, placeMap)` runs only for non-GO stops:
+`suggestSwaps(place, stop, date, holidays, placeMap, usedPlaceIds)` runs only for non-GO stops:
 
 1. **Time fix** — scan 05:00–23:45 in 15-minute steps for `GO` slots, using the same place.
    Too-early arrivals get the earliest valid slot; too-late arrivals get the latest valid slot
    before the original time.
-2. **Similar experience** — each curated `place.alternatives` entry is checked at the same
-   date, arrival time and duration. `GO` alternatives become swap suggestions; everything else
-   is listed in `rejected` (with its code and reason) so the UI can show *why* a backup failed.
+2. **Similar experience** — each curated `place.alternatives` entry not in `usedPlaceIds` is
+   checked at the same date, arrival time and duration. `GO` alternatives become swap
+   suggestions; everything else is listed in `rejected` (with its code and reason) so the UI can
+   show *why* a backup failed. Places already in the day are never offered or listed.
 3. **Move the day** — scan the next 14 days for the first day where the place is `GO` at the
    same time (or the nearest valid time).
 
-Applying a suggestion records a `FixRecord` (before snapshot, after snapshot, undo snapshot).
-The **Before → After** panel shows the comparison and flags when a later change (e.g. flipping
-the public-holiday toggle) makes the applied fix no longer valid.
+## Fix my day
+
+`fixMyDay(stops, date, holidays)` performs a bounded, deterministic lowest-cost search over
+stop states (max 200 expansions):
+
+- **Hard constraints:** `lockPlace` keeps the stop's place; `lockTime` keeps its date & arrival
+  time; both together keep the stop completely fixed.
+- **Priority:** remove closure / hours / window conflicts first, then overlaps and transfer
+  shortfalls. Candidate costs prefer a small time shift over a place swap, and break ties using
+  the curated `alternatives` order.
+- **Candidates:** nearest valid arrival times for the same place; unused verified alternatives
+  that are `GO` at the same time (or at their nearest valid time); for a pair conflict, shift the
+  later stop to `end + buffer` or the earlier stop to `start − buffer − duration` (rounded to 15
+  minutes and snapped to a valid slot when possible).
+- **Result:** `changes[]`, `unresolved[]` (with a day-move suggestion for closed places), plus
+  counts (`keptPlaceCount`, `keptTimeCount`, `lockedKeptCount`, `totalShiftMin`,
+  `addedCostKrw`). The whole result is re-checked with `checkItinerary()` under the same date and
+  holiday set.
+
+## Fix records & invalidation (P0-03)
+
+Applying a Smart Swap / Fix my day action records a `FixRecord` with one or more `FixChange`s
+(before snapshot, after snapshot, reason) and an undo snapshot. Every render re-checks each change
+against the live itinerary:
+
+| Status | Meaning |
+|---|---|
+| `resolved` | The stop still has the applied place/time and currently passes with no conflict → counted as **fixed**. |
+| `invalidated` | The same applied change now fails under the current date/holiday rules → **not counted as fixed**; shown separately as *Invalidated*. |
+| `superseded` / `removed` | The stop was edited again or removed later — kept only as history. |
+
+The summary bar shows **Fixes applied · Currently resolved · Invalidated · Remaining conflicts**
+and the headline sentence is computed as `found = remaining + resolved` (invalidated conflicts are
+already back in `remaining`).
+
+## Share links (zero DB)
+
+`sharePlan.ts` packs `{ v: 2, d: date, s: [[placeId, start, durationMin, lockBits], …], h? }` as
+base64url into the URL fragment (`#plan=...`). Decoding is strict: version 2, valid ISO date,
+known and unique place IDs, valid `HH:MM`, integer duration 15–240, lock bits 0–3, max 12 stops,
+max 4,000 chars. Anything else is rejected. Opening a link re-runs the deterministic checker, so
+the result always reflects the current data. No name, phone, booking reference or address field
+exists in the format.
+
+## Evaluation benchmark
+
+`src/eval/benchmark.ts` runs the 40 itineraries in `src/data/evalItineraries.ts` through:
+
+- **v1 baseline** — `checkStop()` per stop only (same date and holiday set);
+- **v2** — `checkItinerary()` (adds overlaps, transfer buffers, backup re-validation, data notes).
+
+Measured on 2026-12-22: v1 verdict accuracy **31/40 (77.5%)**, missed issue units **16/36**,
+missed conflict cases **9**; v2 **40/40 (100.0%)**, **0/36** missed, **0** false alarms. The same
+function feeds the in-app Evaluation & transparency panel and `npm run eval`.
 
 ## Data model
 
@@ -127,7 +211,8 @@ Each place (`src/data/places.ts`) has:
 - `admissionKrw`, `admissionNote`
 - `hours`: `seasonal` | `fixed` | `byWeekday` | `weekdayWeekend` | `window` | `always`
 - `closedWeekdays`, `closedRule` (`strict` | `holidayOpen` | `holidayShift`)
-- `specialClosures[]`, `firstMondayClosures`, `temporaryHours[]`, `fineKrw`
+- `specialClosures[]` (with `planned?: boolean`), `firstMondayClosures`, `temporaryHours[]`,
+  `dataGaps[]`, `fineKrw`
 - `sourceUrl`, `sourceLabel`, `extraSources[]`, **`verifiedOn`**, `validUntil`, **`caveat`**, `badge`
 - `intentTags`, `alternatives` (curated swap candidates), `suggestedMinutes`, `mapQuery`
 
@@ -136,32 +221,44 @@ ends. They are never conflated.
 
 ## Hosting (zero cost)
 
-- Target: **AWS Amplify** (Gen 3 app, Basic plan, `ap-southeast-2` Sydney), default
-  `https://*.amplifyapp.com` URL. No custom domain, Route 53, S3, CloudWatch or Bedrock
-  resources are created by this app.
-- Build: `npm ci` → `npm run build` → `dist/` (static files only; ~270 kB JS, ~17 kB CSS,
-  84 kB gzipped JS).
+- Target: **AWS Amplify** (Gen 3 app `seoul-plancheck`, Basic plan, `ap-southeast-2` Sydney),
+  default `https://seoul-plancheck.amplify.app` URL. No custom domain, Route 53, S3, CloudWatch
+  or Bedrock resources are created by this app.
+- Build: `npm ci` → `npm run build` → `dist/` (static files only; ~325 kB JS, ~27 kB CSS,
+  99 kB gzipped JS).
 - No environment variables, no secrets, no `.env`.
 
 ## Tests
 
 - `src/engine/__tests__/engine.test.ts` — 65 tests: date/time helpers, seasons, last entry vs
-  closing, holiday-shift cases (Monday holiday, Tuesday holiday, consecutive holidays),
-  Namsangol temporary extension, Cafe Dalgang, Bukchon Red Zone window, N Seoul Tower closure,
-  cable car, AREX, National Museum, Smart Swap re-validation, whole-itinerary demo cases and
-  data integrity (every place has `verifiedOn`, an `https` source URL and a caveat).
-- `src/__tests__/App.test.tsx` — 10 UI smoke tests: sample day, "Try a Tuesday in Seoul",
-  swap → Before/After, holiday toggle → aha banner, rejected backup → museum swap, undo, time
-  fix, date reset, clear/add place, receipt contents.
+  closing, holiday-shift cases, Namsangol temporary extension, Cafe Dalgang, Bukchon Red Zone
+  window, N Seoul Tower closure, cable car, AREX, National Museum, Smart Swap re-validation,
+  whole-itinerary demo cases and data integrity.
+- `src/engine/__tests__/v2.test.ts` — 22 tests: P0-01 overlap & transfer buffer, P1-01 used-place
+  exclusion, official 2027 holidays (all 24 dates + weekdays + all Monday-holiday shifts), data
+  warnings & source coherence, share URL round-trip/validation/re-check, 40-itinerary agreement,
+  Fix my day unused-alternative rule.
+- `src/engine/__tests__/fixMyDay.test.ts` — 11 tests: holiday demo fix + honest Unresolved and
+  day-move suggestion, full Tuesday demo repair, locked 4 PM concierge fix, lockPlace/lockTime/both,
+  overlap repair, no-op on a clean day.
+- `src/eval/__tests__/benchmark.test.ts` — 3 tests: 40 cases, v2 exact 40/40, v1 baseline misses
+  9 conflict cases / 16 issue units.
+- `src/__tests__/App.test.tsx` — 17 UI tests: user-first hero, sample Wednesday, Tuesday demo,
+  Tuesday-after-holiday demo, overlap regression, tight-transfer regression, Fix my day with
+  Unresolved + day move, concierge lock preservation, P0-03 invalidation counters, undo, time fix,
+  locks, date reset, clear/add, share link round-trip, evaluation panel, receipt.
 
-Run: `npm test` (Vitest, jsdom).
+Run: `npm test` (Vitest, jsdom) → 118 passed. `npm run eval` prints the benchmark.
 
 ## Honest limits
 
-- Only one simulated public holiday is modelled (to demonstrate the closure-shift rule). Real
-  lunar holidays (Seollal, Chuseok), temporary holidays and special notices are not in a
-  holiday calendar; they live in each place's `caveat` and official link.
-- Travel time between stops is not calculated — arrival times are the user's.
+- Official Korean public holidays are loaded for **2027 only** (24 verified dates). Temporary
+  holidays and election days are not included; other years show a data note.
+- Transfer times between stops are **conservative estimates**, not live routing — labelled as
+  estimates and excluded from live traffic claims.
+- N Seoul Tower's Jan–Mar 2027 observatory closure is a **planned notice** (VisitKorea); the
+  museum's 2027 lunar-holiday closures are **not yet published** (data gap).
 - Individual shops inside areas (Bukchon, markets) are not checked; only the verified places
   in `src/data/places.ts`.
-- No booking, payment, login or user accounts. No affiliate links.
+- No booking, payment, login or user accounts. No affiliate links. Share links are public to
+  anyone holding the URL and contain no personal data.

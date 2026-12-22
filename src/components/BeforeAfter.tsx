@@ -1,22 +1,16 @@
-import type { StopResult } from '../engine/types';
-import type { FixRecord, FixSnapshot } from '../uiTypes';
+import type { FixChangeStatus, FixRecord, FixSnapshot } from '../uiTypes';
 import { formatDateShort, formatTime12 } from '../engine/time';
 import { verdictLabel, verdictSymbol } from '../engine/checkPlace';
 import { getPlace } from '../data/places';
 
 interface BeforeAfterProps {
-  fixes: FixRecord[];
-  liveResults: StopResult[];
+  records: FixRecord[];
+  /** key = `${record.id}:${index}` */
+  statuses: Record<string, FixChangeStatus>;
   onUndoLast: () => void;
 }
 
-function Snapshot({
-  snapshot,
-  label,
-}: {
-  snapshot: FixSnapshot;
-  label: 'Before' | 'After';
-}) {
+function Snapshot({ snapshot, label }: { snapshot: FixSnapshot; label: 'Before' | 'After' }) {
   const place = getPlace(snapshot.placeId);
   return (
     <div className={`snapshot snapshot-${label.toLowerCase()} verdict-${snapshot.verdict.toLowerCase()}`}>
@@ -33,8 +27,21 @@ function Snapshot({
   );
 }
 
-export function BeforeAfter({ fixes, liveResults, onUndoLast }: BeforeAfterProps) {
-  if (fixes.length === 0) return null;
+function statusText(status: FixChangeStatus): string {
+  switch (status) {
+    case 'resolved':
+      return '✓ Currently resolved';
+    case 'invalidated':
+      return '! Invalidated';
+    case 'superseded':
+      return 'Changed again later';
+    case 'removed':
+      return 'Stop removed';
+  }
+}
+
+export function BeforeAfter({ records, statuses, onUndoLast }: BeforeAfterProps) {
+  if (records.length === 0) return null;
 
   return (
     <section className="before-after" aria-label="Before and after timeline" data-testid="before-after">
@@ -49,28 +56,73 @@ export function BeforeAfter({ fixes, liveResults, onUndoLast }: BeforeAfterProps
       </div>
 
       <ol className="fix-list">
-        {[...fixes].reverse().map((fix) => {
-          const live = liveResults.find((result) => result.stop.id === fix.stopId);
-          const liveChanged = live !== undefined && live.check.verdict !== fix.after.verdict;
-          return (
-            <li key={fix.id} className="fix-item">
-              <div className="fix-pair">
-                <Snapshot snapshot={fix.before} label="Before" />
-                <span className="fix-arrow" aria-hidden="true">
-                  →
-                </span>
-                <Snapshot snapshot={fix.after} label="After" />
+        {[...records].reverse().map((record) => (
+          <li key={record.id} className="fix-record" data-testid={`fix-record-${record.id}`}>
+            <p className="fix-record-label">
+              {record.label}
+              {record.changes.length > 1 ? ` · ${record.changes.length} changes` : ''}
+            </p>
+
+            {record.summary ? (
+              <p className="fix-summary" data-testid={`fix-summary-${record.id}`}>
+                {record.summary.keptPlaceCount} of {record.summary.stopCount} places kept ·{' '}
+                {record.summary.lockedKeptCount}/{record.summary.lockedTotal} locked kept ·{' '}
+                {record.summary.totalShiftMin} min shifted · ₩
+                {record.summary.addedCostKrw.toLocaleString('en-US')} added admission ·{' '}
+                {record.summary.unresolvedCount} unresolved
+              </p>
+            ) : null}
+
+            <ul className="fix-changes">
+              {record.changes.map((change, index) => {
+                const status = statuses[`${record.id}:${index}`] ?? 'resolved';
+                return (
+                  <li key={`${record.id}-${index}`} className={`fix-item fix-status-${status}`}>
+                    <div className="fix-pair">
+                      <Snapshot snapshot={change.before} label="Before" />
+                      <span className="fix-arrow" aria-hidden="true">
+                        →
+                      </span>
+                      <Snapshot snapshot={change.after} label="After" />
+                    </div>
+                    <p
+                      className={`fix-status-line fix-status-line-${status}`}
+                      data-testid={`fix-status-${record.id}-${index}`}
+                    >
+                      {statusText(status)}
+                    </p>
+                    {change.reason ? <p className="fix-reason">{change.reason}</p> : null}
+                    {status === 'invalidated' ? (
+                      <p className="fix-live-warning" data-testid={`invalidated-${record.id}-${index}`}>
+                        <strong>Re-checked with the current day:</strong> this fix no longer works under the
+                        current date or holiday rules, so it is <strong>not counted as fixed</strong>.
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {record.unresolved && record.unresolved.length > 0 ? (
+              <div className="unresolved-box" data-testid={`unresolved-${record.id}`}>
+                <p className="unresolved-title">Unresolved — needs your choice</p>
+                <ul className="unresolved-list">
+                  {record.unresolved.map((item) => (
+                    <li key={item.conflictId}>
+                      <p className="unresolved-headline">{item.headline}</p>
+                      <p className="unresolved-reason">{item.reason}</p>
+                      {item.dayMove ? (
+                        <p className="unresolved-daymove">
+                          <span aria-hidden="true">↷</span> Day move suggestion: {item.dayMove.headline}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              {live && liveChanged ? (
-                <p className="fix-live-warning">
-                  <strong>Re-checked with the current day:</strong> {verdictSymbol(live.check.verdict)}{' '}
-                  {verdictLabel(live.check.verdict)} — {live.check.headline}. The score above shows the
-                  moment you applied this fix.
-                </p>
-              ) : null}
-            </li>
-          );
-        })}
+            ) : null}
+          </li>
+        ))}
       </ol>
     </section>
   );

@@ -66,6 +66,13 @@ export interface SpecialClosure {
   badge: BadgeKind;
   headline: string;
   note: string;
+  /** True when the closure comes from a planned / announced notice that may change. */
+  planned?: boolean;
+}
+
+export interface PlaceDataGap {
+  type: 'lunar-holiday-closure';
+  message: string;
 }
 
 export interface FirstMondayClosure {
@@ -101,6 +108,8 @@ export interface Place {
   closedWeekdays: number[];
   closedRule: ClosedRule;
   specialClosures: SpecialClosure[];
+  /** Facts the official page does not publish yet (shown as a data note, never guessed). */
+  dataGaps?: PlaceDataGap[];
   firstMondayClosures?: FirstMondayClosure;
   temporaryHours?: TemporaryHours[];
   fineKrw?: number;
@@ -169,6 +178,10 @@ export interface ItineraryStop {
   /** Arrival time in Seoul local time, "HH:MM" (24h). */
   start: string;
   durationMin: number;
+  /** Fix my day must not change this stop's place. */
+  lockPlace?: boolean;
+  /** Fix my day must not change this stop's date or arrival time (e.g. a booked tour). */
+  lockTime?: boolean;
 }
 
 export interface SwapSuggestion {
@@ -220,9 +233,92 @@ export interface ItineraryCounts {
   closed: number;
 }
 
+/** Broad issue categories shared by the UI summaries and the 40-itinerary evaluation. */
+export type IssueType = 'closed' | 'hours' | 'window' | 'overlap' | 'transfer' | 'backup' | 'data-gap';
+
+export interface StopConflict {
+  id: string; // `stop:${stopId}`
+  kind: 'stop';
+  issueType: 'closed' | 'hours' | 'window';
+  stopId: string;
+  placeId: string;
+  verdict: 'CAUTION' | 'CLOSED';
+  headline: string;
+  reason: string;
+}
+
+export interface OverlapConflict {
+  id: string; // `overlap:${aStopId}:${bStopId}`
+  kind: 'overlap';
+  aStopId: string;
+  bStopId: string;
+  aPlaceId: string;
+  bPlaceId: string;
+  overlapMin: number;
+  aEnd: string;
+  bStart: string;
+  headline: string;
+  reason: string;
+}
+
+export interface TransferConflict {
+  id: string; // `transfer:${aStopId}:${bStopId}`
+  kind: 'transfer';
+  aStopId: string;
+  bStopId: string;
+  aPlaceId: string;
+  bPlaceId: string;
+  gapMin: number;
+  requiredMin: number;
+  shortfallMin: number;
+  rangeLabel: string;
+  estimated: true;
+  headline: string;
+  reason: string;
+}
+
+export type ItineraryConflict = StopConflict | OverlapConflict | TransferConflict;
+
+export interface TransferEstimate {
+  /** Conservative minimum buffer (minutes) the schedule must leave between the two places. */
+  minutes: number;
+  /** Human-readable estimated range, e.g. "25–35 min". */
+  rangeLabel: string;
+  estimated: true;
+  basis: string;
+}
+
+export type DataWarningCode =
+  | 'HOLIDAY_DATA_UNAVAILABLE'
+  | 'PLANNED_CLOSURE_NOTICE'
+  | 'UNPUBLISHED_LUNAR_CLOSURE';
+
+export interface DataWarning {
+  id: string;
+  code: DataWarningCode;
+  stopId?: string;
+  placeId?: string;
+  headline: string;
+  message: string;
+}
+
+export interface ItineraryCheckOptions {
+  /** Set false during Fix my day search to skip Smart Swap suggestions. */
+  includeRecommendations?: boolean;
+  /** Set false to skip itinerary-level data warnings during search. */
+  includeDataWarnings?: boolean;
+}
+
 export interface ItineraryCheckResult {
   date: string;
   results: StopResult[];
   counts: ItineraryCounts;
   failedBackups: BackupFailure[];
+  overlaps: OverlapConflict[];
+  transferConflicts: TransferConflict[];
+  dataWarnings: DataWarning[];
+  /** Stop-level conflicts + overlaps + transfer shortfalls (everything a schedule must fix). */
+  conflicts: ItineraryConflict[];
+  /** Set of issue categories present in this itinerary (used by the evaluation). */
+  issueTypes: IssueType[];
 }

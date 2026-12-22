@@ -437,3 +437,23 @@ export function verdictSymbol(verdict: Verdict): string {
       return '×';
   }
 }
+
+/** Map a non-GO StopCheck code to the broad issue category used by summaries and the evaluation. */
+export function issueTypeForCode(code: CheckCode): 'closed' | 'hours' | 'window' | null {
+  switch (code) {
+    case 'RESTRICTED_OUTSIDE_WINDOW':
+    case 'RESTRICTED_OVERRUN':
+      return 'window';
+    case 'TOO_LATE_FOR_LAST_ENTRY':
+    case 'TOO_EARLY':
+    case 'CLOSES_SOON':
+      return 'hours';
+    case 'CLOSED_WEEKDAY':
+    case 'CLOSED_SHIFTED_HOLIDAY':
+    case 'CLOSED_SPECIAL':
+    case 'CLOSED_FIRST_MONDAY':
+      return 'closed';
+    default:
+      return null;
+  }
+}

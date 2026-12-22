@@ -11,7 +11,7 @@ region `ap-southeast-2` Sydney, AWS Amplify Gen 3 **Basic** plan).
 | Amplify Postgres / data API / auth | **$0** | **No** | Not created. No database or auth checkbox was selected. |
 | Amazon Bedrock / any LLM | **$0** | **No** | No AI at runtime. The rule engine is deterministic TypeScript. |
 | Map SDK / Places API | **$0** | **No** | Plain `https://map.naver.com/p/search/...` links only. No SDK, no API key. |
-| Custom domain / Route 53 / ACM | **$0** | **No** | Default `https://*.amplifyapp.com` URL. |
+| Custom domain / Route 53 / ACM | **$0** | **No** | Default Amplify domain: `https://seoul-plancheck.amplify.app`. |
 | S3 / CloudFront / Lambda (separate) | **$0** | **No** | Not created. |
 | SES (email) | **$0** | **No** | No accounts, no email. |
 | CloudWatch Logs / monitoring | **$0** | **No** | Not configured. |

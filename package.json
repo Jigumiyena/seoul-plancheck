@@ -1,8 +1,8 @@
 {
   "name": "seoul-plancheck",
   "private": true,
-  "version": "1.0.0",
-  "description": "Seoul PlanCheck — catch the mistakes before they cost you a day in Seoul. Deterministic itinerary checker with verified official sources.",
+  "version": "2.0.0",
+  "description": "Seoul PlanCheck — Check it. Fix it. Keep your Seoul day. Deterministic whole-itinerary checker with overlap/transfer detection, one-click Fix my day, real 2027 Korean holidays, zero-DB share links and a 40-itinerary public evaluation.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval": "vitest run src/eval/__tests__/benchmark.test.ts --reporter=verbose"
 
   },
   "dependencies": {
