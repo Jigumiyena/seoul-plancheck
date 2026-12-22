@@ -1349,7 +1349,7 @@
   gap: 4px;
 }
 
-/* ---------- Fix my day bar (sticky on mobile) ---------- */
+/* ---------- Fix my day bar (fixed to the bottom on mobile) ---------- */
 
 .fix-bar {
   margin-top: 14px;
@@ -1974,11 +1974,24 @@
     flex: 1 1 100%;
   }
 
+  .app {
+    /* The mobile Fix/Share bar is position: fixed (69px tall, 117px when a fix notice shows).
+       Reserve its height plus breathing room and the safe area so the last stop, share panel
+       and footer are never hidden underneath it at the end of the scroll. */
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app:has(.fix-notice) {
+    padding-bottom: calc(146px + env(safe-area-inset-bottom, 0px));
+  }
+
   .fix-bar {
-    position: sticky;
+    position: fixed;
+    left: 0;
+    right: 0;
     bottom: 0;
     z-index: 30;
-    margin: 12px -16px 0;
+    margin: 0;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
     border-radius: 14px 14px 0 0;
     border: 1px solid var(--line-strong);
