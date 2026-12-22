@@ -60,7 +60,7 @@ Run `npm run eval` (also shown live in the app's Evaluation panel, computed at r
 
 | Method | Verdict accuracy | Exact answer key | Missed conflict cases | Missed issue units | False alarms |
 |---|---|---|---|---|---|
-| v1 · single-place check | **31/40 (77.5%)** | 31/40 | 9 | **16/36** | 0 |
+| v1 · single-place check | **31/40 (77.5%)** | 24/40 | 9 | **16/36** | 0 |
 | v2 · whole-day check | **40/40 (100.0%)** | 40/40 | 0 | **0/36** | 0 |
 
 > We tested 40 Seoul itineraries. **16 problems** were missed by single-place checks. Seoul
@@ -69,9 +69,10 @@ Run `npm run eval` (also shown live in the app's Evaluation panel, computed at r
 The 40 cases (groups: valid 8, closure & holiday 8, last entry & hours 6, Bukchon Red Zone 4,
 overlap & transfer 6, backup failure 4, data gap & planned notice 4) were written by hand from
 official sources on 2026-12-22. The v1 baseline checks each place on its own with the same date and
-holiday set; v2 adds overlap detection, conservative transfer buffers, backup-plan re-validation and
-data notes. **75 → 118 automated tests** prove code stability; this 40-itinerary benchmark is the
-evidence of usefulness — and the two numbers are kept separate.
+holiday set (verdict accuracy 31/40, exact answer key 24/40, misses both overlap/transfer and
+backup/data-gap issue units); v2 adds overlap detection, conservative transfer buffers, backup-plan
+re-validation and data notes. **75 → 118 automated tests** prove code stability; this 40-itinerary
+benchmark is the evidence of usefulness — and the two numbers are kept separate.
 
 ## The demos (one click each)
 
