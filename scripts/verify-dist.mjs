@@ -14,7 +14,10 @@ import { join, relative } from 'node:path';
 const args = process.argv.slice(2);
 const arg = (name, def) => {
   const hit = args.find((a) => a.startsWith(`--${name}=`));
-  return hit ? hit.slice(name.length + 3) : def;
+  if (hit) return hit.slice(name.length + 3);
+  const i = args.indexOf(`--${name}`);
+  if (i >= 0 && args[i + 1] && !args[i + 1].startsWith('--')) return args[i + 1];
+  return def;
 };
 const distDir = arg('dist', new URL('../dist', import.meta.url).pathname);
 const live = arg('live', null);
