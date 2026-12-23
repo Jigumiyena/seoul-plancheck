@@ -124,7 +124,7 @@ every P0/P1 defect and adds the top product upgrades:
    commercial hypothesis for `#commercial-potential` (no revenue, no paying customers yet).
 7. **166 automated tests** (22 new v3.1 engine tests + 3 new UI tests).
 
-### New in v3.2.0 (local build — hybrid UI, paste your day, front-desk guest kit)
+### New in v3.2.0 (hybrid UI, paste your day, front-desk guest kit)
 
 1. **A안 실속 + B안 첫인상 hybrid design** — 1200px grid, 64px sticky header (`Korea PlanCheck` /
    `Seoul Live` + `Check · For hotels · How it works · About`), H1 56px/600, card radius 12px,
@@ -148,7 +148,7 @@ every P0/P1 defect and adds the top product upgrades:
    (Dec 21–22, 2026), an error-report link (GitHub issues) and the local-only privacy promise.
 7. **Progressive disclosure** — conflict stops open by default, clean stops collapse to one 56px
    line. **197 automated tests** (166 v3.1 + 30 new v3.2 parser/city/QR/UI + 1 first-screen test).
-   Local-only build: not pushed and not deployed yet.
+   Live at <https://seoul-plancheck.amplify.app> — deployed Dec 23, 2026 (Amplify Gen 3, Basic plan, $0; deployment `9x6swbnwh5`).
 
 ## Measured evaluation (55 hand-verified itineraries)
 
