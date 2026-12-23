@@ -124,6 +124,32 @@ every P0/P1 defect and adds the top product upgrades:
    commercial hypothesis for `#commercial-potential` (no revenue, no paying customers yet).
 7. **166 automated tests** (22 new v3.1 engine tests + 3 new UI tests).
 
+### New in v3.2.0 (local build — hybrid UI, paste your day, front-desk guest kit)
+
+1. **A안 실속 + B안 첫인상 hybrid design** — 1200px grid, 64px sticky header (`Korea PlanCheck` /
+   `Seoul Live` + `Check · For hotels · How it works · About`), H1 56px/600, card radius 12px,
+   button radius 10px, one accent colour, light **and** dark themes (`prefers-color-scheme` +
+   header toggle, saved in `localStorage`). All UI icons are original inline SVGs.
+2. **First-screen aha** — the app opens on the real failing day, Tue **Mar 2, 2027** (day after
+   삼일절), so the closure + backup failure is visible without a click. Counts of 0 are hidden, the
+   empty `Fix my day` is gone (it only appears when something can be fixed), the QA holiday
+   simulation moved into `More options`, and a quiet `Source: … ↗` badge sits under the verdict.
+3. **Paste your day** — `src/engine/pasteItinerary.ts` parses times (24h, 12h, Korean 오전/오후,
+   time ranges), durations and place names and matches them deterministically against the 32
+   verified places (longest alias wins). The composer reports **`X of Y matched · Z not covered`**
+   honestly; unmatched lines stay as notes and are never checked. One click (`Check my day`) loads
+   only the matched stops.
+4. **City selector** — `Seoul (Live · 32 places)` plus honest `Busan (Soon)`, `Gyeongju (Soon)`,
+   `Jeju (Soon)` options that are disabled and carry no placeholder data.
+5. **`#for-hotels` front-desk guest kit** — 2-column band with the corrected step 1 copy, EN/KO
+   guest message templates with one-click copy, a **client-side QR code** (`qrcode-generator`,
+   bundled — no CDN or image API; always on a white card) and the `#plan=` link for the current day.
+6. **About / trust block** — who built it (Korea Travel Hacks · Minwoo Jang), verification dates
+   (Dec 21–22, 2026), an error-report link (GitHub issues) and the local-only privacy promise.
+7. **Progressive disclosure** — conflict stops open by default, clean stops collapse to one 56px
+   line. **197 automated tests** (166 v3.1 + 30 new v3.2 parser/city/QR/UI + 1 first-screen test).
+   Local-only build: not pushed and not deployed yet.
+
 ## Measured evaluation (55 hand-verified itineraries)
 
 Run `npm run eval` (also shown live in the app's Evaluation panel, computed at runtime):
@@ -258,7 +284,7 @@ No API keys, no `.env`, no backend. Needs **Node.js 22+** (built and tested with
 ```bash
 npm install
 npm run dev        # local dev server (Vite)
-npm test           # Vitest: 166 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 21 UI)
+npm test           # Vitest: 197 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 22 UI + 21 v3.2 engine + 9 v3.2 UI)
 npm run eval       # 55-itinerary benchmark (prints the measured Baseline vs Current engine table)
 npm run build      # tsc -b && vite build → dist/
 npm run preview    # preview the production build
@@ -300,16 +326,20 @@ React 19 + Vite 8 + TypeScript 7 (static SPA, no backend)
    │    ├─ suggestSwaps.ts     time fix · re-validated unused alternatives · next open day
    │    ├─ checkItinerary.ts   counts · overlaps · transfer buffers · backup failure · data notes
    │    ├─ fixMyDay.ts         locked, minimal-change whole-day repair (bounded search); suggestions for uncertain stops
+   │    ├─ pasteItinerary.ts    deterministic paste parser + alias matcher against the 32 verified places (v3.2)
+   │    ├─ qr.ts                client-side QR matrix + SVG path (bundled qrcode-generator, v3.2)
    │    └─ sharePlan.ts        #plan= encode/decode + strict validation (zero DB)
+   ├─ src/theme.ts             light/dark theme resolution, localStorage, prefers-color-scheme
    ├─ src/data/
    │    ├─ places.ts           32 verified places (static, bundled)
+   │    ├─ cities.ts           Seoul Live + Busan/Gyeongju/Jeju Soon (honest city selector, v3.2)
    │    ├─ transferTimes.ts    22 verified high-risk pairs + zone fallback (clearly labelled)
    │    ├─ holidays2027.ts     official 2027 holidays + sources + verification date
    │    ├─ itinerary.ts        sample · Tuesday · Tuesday-after-holiday · concierge examples
    │    └─ evalItineraries.ts  55 hand-verified evaluation itineraries + answer key
    ├─ src/eval/benchmark.ts    Baseline vs Current engine measured benchmark (used by npm run eval and the UI panel)
-   └─ src/components/          Timeline · BeforeAfter · Receipt · PlacePicker ·
-                               EvaluationPanel · HowItWorks
+   └─ src/components/          Composer · Timeline · BeforeAfter · Receipt · PlacePicker ·
+                               ForHotels · QrCode · About · EvaluationPanel · HowItWorks
 ```
 
 - **No AI at runtime.** No LLM, no Bedrock, no external requests; every verdict is reproducible.

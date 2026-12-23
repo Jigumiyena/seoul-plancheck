@@ -4,6 +4,9 @@
 
 - **React** (React 19) — MIT License — <https://github.com/facebook/react>
 - **React DOM** — MIT License
+- **qrcode-generator** 2.x (Kazuhiko Arase) — MIT License — <https://github.com/kazuhikoarase/qrcode-generator>
+  (v3.2: builds the `#for-hotels` QR code locally in the browser — no CDN, no image API, no
+  network request. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.)
 
 Everything else in this repository is original code written for Seoul PlanCheck. There are no
 runtime third-party analytics, tracking, affiliate or map SDK libraries.
@@ -30,7 +33,7 @@ in each place's receipt:
 - National Museum of Korea — museum.go.kr
 
 No third-party photographs, logos, map tiles or copied article text are used in the app. UI
-icons are plain text/Unicode characters; the favicon is an original inline SVG.
+icons (since v3.2) are small original inline SVGs; the favicon is an original inline SVG.
 
 "NAVER Map" is a trademark of NAVER Corp. and is referenced only as a plain search link (no
 SDK, no API key, no logo). "AWS" and "Amplify" are trademarks of Amazon.com, Inc. or its

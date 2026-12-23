@@ -1,8 +1,8 @@
 {
   "name": "seoul-plancheck",
   "private": true,
-  "version": "3.1.0",
-  "description": "Seoul PlanCheck — Check it. Fix it. Keep your Seoul day. Deterministic whole-itinerary checker with 32 verified Seoul places, overlap/transfer detection, one-click Fix my day, real 2027 Korean holidays, zero-DB share links, a 55-itinerary public evaluation, a concierge workflow for hotels and verified buffers for 22 high-risk transfer pairs.",
+  "version": "3.2.0",
+  "description": "Korea PlanCheck (Seoul Live) — paste your Seoul day and check it against official hours, 2027 Korean holidays, overlap and transfer buffers, then fix it in one click. 32 verified Seoul places, real 2027 holidays, zero-DB share links, a 55-itinerary public evaluation, a front-desk guest kit for hotels, light/dark themes and verified buffers for 22 high-risk transfer pairs.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "eval": "vitest run src/eval/__tests__/benchmark.test.ts --reporter=verbose"
   },
   "dependencies": {
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

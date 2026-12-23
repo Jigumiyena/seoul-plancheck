@@ -44,6 +44,11 @@ export function PlacePicker({ usedPlaceIds, onAdd }: PlacePickerProps) {
         </button>
       </div>
 
+      <p className="picker-coverage">
+        Covers {PLACES.length} verified places — official hours, closures and last entry. Not covered:
+        restaurants, cafés, shops and hotels. Not listed? Paste your day above to see exactly what matched.
+      </p>
+
       {open ? (
         <>
           <label className="picker-search">

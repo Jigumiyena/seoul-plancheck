@@ -18,28 +18,69 @@ afterEach(() => {
 });
 
 describe('Seoul PlanCheck v2 UI', () => {
-  it('starts user-first: product headline, no top hackathon eyebrow, three one-click examples', () => {
+  it('starts user-first: product headline, three quiet example links and the failing day ready to demo', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Will your Seoul day actually work?');
-    expect(screen.getAllByText('Check it. Fix it. Keep your Seoul day.').length).toBeGreaterThanOrEqual(1);
+    expect(document.body).toHaveTextContent('Check it. Fix it. Keep your Seoul day.');
     expect(document.body).not.toHaveTextContent('AWS Amplify Your Ideas · #commercial-potential');
     expect(document.body).not.toHaveTextContent('Five things a map app does not do');
-    expect(screen.getByRole('button', { name: 'Try a Tuesday after a Holiday' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try a Tuesday in Seoul' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hotel concierge example' })).toBeInTheDocument();
+    expect(screen.getByTestId('holiday-demo')).toHaveTextContent('See a failing day →');
+    expect(screen.getByTestId('sample-demo')).toHaveTextContent('Clean Wednesday');
+    expect(screen.getByTestId('tuesday-demo')).toHaveTextContent('Normal Tuesday');
+    expect(screen.getByTestId('concierge-demo')).toHaveTextContent('Hotel guest');
     expect(screen.getByTestId('fix-my-day')).toHaveTextContent('Fix my day');
+    expect(document.querySelector('.trust-strip')).toHaveTextContent(
+      'Free · No login · No ads · 32 verified Seoul places · Official source on every verdict',
+    );
   });
 
-  it('shows the sample Wednesday (Jan 6, 2027) with all four stops good and no conflicts', () => {
+  it('v3.2 opens on the real failing day (Tue, Mar 2, 2027, the day after 삼일절) so the aha is on the first screen', () => {
     render(<App />);
+    expect(screen.getByTestId('date-label')).toHaveTextContent('Tuesday, Mar 2, 2027');
+    expect(screen.getByTestId('prev-holiday-chip')).toHaveTextContent('삼일절');
+    const summary = screen.getByTestId('summary');
+    expect(summary).toHaveTextContent("2 can't visit");
+    expect(summary).toHaveTextContent('3 look good');
+    // v3.2: a zero count is never shown as a chip.
+    expect(screen.queryByTestId('count-caution')).not.toBeInTheDocument();
+    expect(screen.getByTestId('summary-line')).toHaveTextContent(
+      '2 conflicts found. 0 fixed. 2 still need your choice.',
+    );
+    expect(screen.getByTestId('aha-banner')).toHaveTextContent(
+      'A backup plan can fail for the same reason as the original plan.',
+    );
+    expect(screen.getByTestId('fix-my-day')).toBeInTheDocument();
+    // No 0-fix stats block before any fix is applied, and a quiet source badge.
+    expect(screen.queryByTestId('fix-stats')).not.toBeInTheDocument();
+    expect(screen.getByTestId('source-badge')).toHaveTextContent('Source:');
+    // Conflicts open by default; clean stops stay collapsed to one line.
+    expect(screen.getByTestId('stop-holiday-1').querySelector('details')).toHaveAttribute('open');
+    expect(screen.getByTestId('stop-holiday-2').querySelector('details')).not.toHaveAttribute('open');
+  });
+
+  it('Clean Wednesday (Jan 6, 2027): 4 look good, no zero chips, no empty Fix my day, and a one-line route to the failing day', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('sample-demo'));
+
     expect(screen.getByTestId('date-label')).toHaveTextContent('Wednesday, Jan 6, 2027');
-    expect(screen.getByTestId('summary')).toHaveTextContent('4 look good');
+    const summary = screen.getByTestId('summary');
+    expect(summary).toHaveTextContent('4 look good');
+    expect(screen.queryByTestId('count-closed')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('count-caution')).not.toBeInTheDocument();
     expect(screen.getByTestId('summary-line')).toHaveTextContent(
       'All 4 stops fit the published hours, with no overlapping visits or tight transfers (transfer times are estimates).',
     );
     expect(screen.getByTestId('timeline')).toBeInTheDocument();
-    expect(screen.getByTestId('fix-stats')).toHaveTextContent('0 fixes applied');
-    expect(screen.getByTestId('fix-stats')).toHaveTextContent('0 remaining conflicts');
+    // v3.2: an enabled empty Fix my day and 0 stats are gone.
+    expect(screen.queryByTestId('fix-my-day')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('fix-stats')).not.toBeInTheDocument();
+    expect(screen.getByTestId('clean-line')).toHaveTextContent('No conflicts. Nothing to fix.');
+    expect(screen.getByTestId('clean-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('see-failing-day')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('see-failing-day'));
+    expect(screen.getByTestId('date-label')).toHaveTextContent('Tuesday, Mar 2, 2027');
   });
 
   it('Try a Tuesday in Seoul: 3 look good / 1 check first / 2 can\'t visit, no overlap, one data note', async () => {
@@ -79,7 +120,7 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('prev-holiday-chip')).toHaveTextContent('삼일절');
     const summary = screen.getByTestId('summary');
     expect(summary).toHaveTextContent('3 look good');
-    expect(summary).toHaveTextContent('0 check first');
+    expect(screen.queryByTestId('count-caution')).not.toBeInTheDocument();
     expect(summary).toHaveTextContent("2 can't visit");
     expect(screen.getByTestId('summary-line')).toHaveTextContent(
       '2 conflicts found. 0 fixed. 2 still need your choice.',
@@ -165,9 +206,9 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('summary-line')).toHaveTextContent(
       '2 conflicts found. 1 fixed. 1 still needs your choice.',
     );
-    expect(screen.getByTestId('fix-stats')).toHaveTextContent('1 fixes applied');
+    expect(screen.getByTestId('fix-stats')).toHaveTextContent('1 fix applied');
     expect(screen.getByTestId('fix-stats')).toHaveTextContent('1 currently resolved');
-    expect(screen.getByTestId('fix-stats')).toHaveTextContent('1 remaining conflicts');
+    expect(screen.getByTestId('fix-stats')).toHaveTextContent('1 remaining conflict');
   });
 
   it('Hotel concierge example: Fix my day repairs two stops in one click and never moves the locked 4:00 PM stop', async () => {
@@ -222,8 +263,9 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('fix-status-fix-1-0')).toHaveTextContent('Invalidated');
     expect(screen.getByTestId('invalidated-fix-1-0')).toHaveTextContent('not counted as fixed');
     const stats = screen.getByTestId('fix-stats');
-    expect(stats).toHaveTextContent('1 fixes applied');
-    expect(stats).toHaveTextContent('0 currently resolved');
+    expect(stats).toHaveTextContent('1 fix applied');
+    // v3.2: a zero metric (0 currently resolved) is hidden, not counted.
+    expect(stats).not.toHaveTextContent('currently resolved');
     expect(stats).toHaveTextContent('1 invalidated');
     expect(stats).toHaveTextContent('4 remaining conflicts');
     expect(screen.getByTestId('summary-line')).toHaveTextContent(
@@ -296,6 +338,10 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('summary-line')).toHaveTextContent(
       'Add a place to start checking your day — or load a real example.',
     );
+    // Use a normal Wednesday (Jan 6, 2027) — the v3.2 default is the failing Mar 2 day.
+    fireEvent.change(document.getElementById('visit-date') as HTMLInputElement, {
+      target: { value: '2027-01-06' },
+    });
 
     await user.click(screen.getByRole('button', { name: 'Add Gyeongbokgung Palace' }));
     expect(screen.getByTestId('summary-line')).toHaveTextContent('Your stop fits the published hours.');
@@ -362,11 +408,11 @@ describe('Seoul PlanCheck v2 UI', () => {
     );
   });
 
-  it('P1-03: the hero promises tight transfers that may fail — never "impossible transfers"', () => {
+  it('P1-03 / v3.2 hero copy: paste-first promise — never "impossible transfers"', () => {
     render(<App />);
     const lede = document.querySelector('.hero .lede');
     expect(lede).toHaveTextContent(
-      'Spot closed attractions, tight transfers and backup plans that may fail. Fix your day without moving the bookings you need to keep.',
+      'Paste the day you already planned. We check official hours, holidays and transfer gaps — and fix it without moving your locked bookings.',
     );
     expect(document.body).not.toHaveTextContent('impossible transfers');
   });
@@ -402,8 +448,8 @@ describe('Seoul PlanCheck v2 UI', () => {
     // 10:00 on an unpublished date → Check first (never a hard Looks good).
     expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
     expect(screen.getByTestId('stop-stop-1')).toHaveTextContent('Check first');
-    expect(screen.getByTestId('summary')).toHaveTextContent('0 look good');
     expect(screen.getByTestId('summary')).toHaveTextContent('1 check first');
+    expect(screen.queryByTestId('count-go')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Arrival time at Lotte World Tower Seoul Sky'), {
       target: { value: '20:15' },
@@ -414,9 +460,9 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
     expect(screen.getByTestId('stop-stop-1')).toHaveTextContent('Possible late arrival');
     const summary = screen.getByTestId('summary');
-    expect(summary).toHaveTextContent('0 look good');
     expect(summary).toHaveTextContent('1 check first');
-    expect(summary).toHaveTextContent("0 can't visit");
+    expect(screen.queryByTestId('count-go')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('count-closed')).not.toBeInTheDocument();
     expect(screen.getByTestId('summary-line')).toHaveTextContent(
       '1 conflict found. 0 fixed. 1 still needs your choice. Plus 1 data note to verify.',
     );

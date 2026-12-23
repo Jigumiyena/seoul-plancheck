@@ -1,12 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ItineraryCheckResult, ItineraryStop, Place, SwapSuggestion } from './engine/types';
 import { BACKUP_FAILURE_MESSAGE, RECHECK_MESSAGE, checkItinerary } from './engine/checkItinerary';
 import { checkStop } from './engine/checkPlace';
 import { fixMyDay } from './engine/fixMyDay';
 import { buildShareUrl, parsePlanFromHash } from './engine/sharePlan';
+import { toItineraryStops } from './engine/pasteItinerary';
+import type { PasteParseResult } from './engine/pasteItinerary';
 import {
   addDays,
   formatDateLong,
+  formatDateShort,
   formatMonthDayWithWeekday,
   fromMinutes,
   isValidDateString,
@@ -23,6 +26,8 @@ import {
   SAMPLE_DATE,
   SAMPLE_STOPS,
 } from './data/itinerary';
+import { DEFAULT_CITY_ID } from './data/cities';
+import type { CityId } from './data/cities';
 import {
   HOLIDAYS_VERIFIED_ON,
   buildHolidaySet,
@@ -34,6 +39,18 @@ import { BeforeAfter } from './components/BeforeAfter';
 import { PlacePicker } from './components/PlacePicker';
 import { HowItWorks } from './components/HowItWorks';
 import { EvaluationPanel } from './components/EvaluationPanel';
+import { Composer } from './components/Composer';
+import type { PresetKind } from './components/Composer';
+import { ForHotels } from './components/ForHotels';
+import { About } from './components/About';
+import {
+  applyTheme,
+  nextTheme,
+  readStoredTheme,
+  resolveInitialTheme,
+  storeTheme,
+} from './theme';
+import type { Theme } from './theme';
 import type { FixChange, FixChangeStatus, FixRecord } from './uiTypes';
 import './App.css';
 
@@ -52,6 +69,38 @@ function nextDefaultStart(stops: ItineraryStop[]): string {
 
 function cloneStops(stops: ItineraryStop[]): ItineraryStop[] {
   return stops.map((stop) => ({ ...stop }));
+}
+
+function scrollToId(id: string) {
+  try {
+    const el = typeof document === 'undefined' ? null : document.getElementById(id);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  } catch {
+    // jsdom or reduced environments: navigation is optional
+  }
+}
+
+function ThemeIcon({ theme }: { theme: Theme }) {
+  return theme === 'dark' ? (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5" />
+    </svg>
+  ) : (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M20.5 14.4A8.3 8.3 0 0 1 9.6 3.5a8.4 8.4 0 1 0 10.9 10.9Z" />
+    </svg>
+  );
+}
+
+function BoltIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M13.2 2 4.8 13.1h5.5L9.6 22l9.6-11.9h-5.7L13.2 2Z" />
+    </svg>
+  );
 }
 
 function computeFixStatuses(
@@ -97,25 +146,52 @@ export default function App() {
     () => (typeof window === 'undefined' ? null : parsePlanFromHash(window.location.hash)),
     [],
   );
-  const [date, setDate] = useState(initialShared ? initialShared.date : SAMPLE_DATE);
+  // v3.2 first impression: open on the real failing day — Tue, Mar 2, 2027,
+  // the day after 삼일절 — so the "aha" is visible without pressing anything.
+  const [date, setDate] = useState(initialShared ? initialShared.date : HOLIDAY_DEMO_DATE);
   const [stops, setStops] = useState<ItineraryStop[]>(() =>
-    initialShared ? initialShared.stops : cloneStops(SAMPLE_STOPS),
+    initialShared ? initialShared.stops : cloneStops(HOLIDAY_DEMO_STOPS),
   );
   const [simulatePrevHoliday, setSimulatePrevHoliday] = useState(
     initialShared ? initialShared.simulatePreviousDay : false,
   );
   const [records, setRecords] = useState<FixRecord[]>([]);
-  const [demoKind, setDemoKind] = useState<DemoKind>(initialShared ? 'shared' : 'sample');
+  const [demoKind, setDemoKind] = useState<DemoKind>(initialShared ? 'shared' : 'holiday');
   const [sharedNotice, setSharedNotice] = useState<string | null>(
     initialShared
       ? `Shared itinerary loaded and re-checked with the current rules for ${formatDateLong(initialShared.date)}.`
       : null,
   );
+  const [dayNotice, setDayNotice] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
   const [fixNotice, setFixNotice] = useState<string | null>(null);
+  const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);
+  const [theme, setTheme] = useState<Theme>(() => resolveInitialTheme());
   const nextStopId = useRef(1);
   const nextFixId = useRef(1);
+
+  // ---- Theme: follows prefers-color-scheme until the visitor toggles ----
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => {
+      if (!readStoredTheme()) setTheme(query.matches ? 'dark' : 'light');
+    };
+    if (typeof query.addEventListener === 'function') {
+      query.addEventListener('change', onChange);
+      return () => query.removeEventListener('change', onChange);
+    }
+    return undefined;
+  }, []);
+  function toggleTheme() {
+    const next = nextTheme(theme);
+    setTheme(next);
+    storeTheme(next);
+  }
 
   const prevDate = addDays(date, -1);
   const holidays = useMemo(
@@ -124,6 +200,16 @@ export default function App() {
   );
   const itinerary = useMemo(() => checkItinerary(stops, date, holidays), [stops, date, holidays]);
   const statuses = useMemo(() => computeFixStatuses(records, itinerary), [records, itinerary]);
+
+  // The day's #plan= link is always available for the hotel kit; pressing
+  // "Share this day" additionally reveals it in the share box and copies it.
+  const liveShareUrl = useMemo(
+    () =>
+      typeof window === 'undefined'
+        ? ''
+        : buildShareUrl(stops, date, simulatePrevHoliday, window.location.href),
+    [stops, date, simulatePrevHoliday],
+  );
 
   const resolvedCount = Object.values(statuses).filter((status) => status === 'resolved').length;
   const invalidatedCount = Object.values(statuses).filter((status) => status === 'invalidated').length;
@@ -138,8 +224,19 @@ export default function App() {
   const holidayPrev = getOfficialHoliday(prevDate);
   const holidayCovered = isHolidayDataCovered(date);
 
-  // Zero-DB share link: the initial state above already parsed #plan=, and the
-  // deterministic checker re-runs it on every render with the current rules.
+  // Which official source the quiet inline badge points at: the first conflict,
+  // otherwise the first stop.
+  const firstConflict = itinerary.conflicts[0];
+  const firstConflictStopId = firstConflict
+    ? firstConflict.kind === 'stop'
+      ? firstConflict.stopId
+      : firstConflict.aStopId
+    : null;
+  const sourceResult =
+    (firstConflictStopId
+      ? itinerary.results.find((item) => item.stop.id === firstConflictStopId)
+      : undefined) ?? itinerary.results[0];
+  const sourcePlace = sourceResult?.place ?? null;
 
   function clearSharedHash() {
     try {
@@ -158,6 +255,7 @@ export default function App() {
     setSimulatePrevHoliday(false);
     setRecords([]);
     setSharedNotice(null);
+    setDayNotice(null);
     setShareUrl(null);
     setShareMessage(null);
     setFixNotice(null);
@@ -170,11 +268,40 @@ export default function App() {
   function loadTuesdayDemo() {
     resetForLoad(DEMO_DATE, DEMO_STOPS, 'tuesday');
   }
-  function loadConciergeDemo() {
+  function loadConciergeDemo(options?: { scroll?: boolean }) {
     resetForLoad(CONCIERGE_DEMO_DATE, CONCIERGE_DEMO_STOPS, 'concierge');
+    if (options?.scroll) scrollToId('day');
   }
   function loadSample() {
     resetForLoad(SAMPLE_DATE, SAMPLE_STOPS, 'sample');
+  }
+  function loadPreset(kind: PresetKind) {
+    if (kind === 'holiday') loadHolidayDemo();
+    else if (kind === 'tuesday') loadTuesdayDemo();
+    else if (kind === 'concierge') loadConciergeDemo();
+    else loadSample();
+  }
+
+  function handleUsePasted(result: PasteParseResult) {
+    if (result.stops.length === 0) return;
+    const nextStops = toItineraryStops(result.stops, 'paste');
+    clearSharedHash();
+    setStops(nextStops);
+    setRecords([]);
+    setSimulatePrevHoliday(false);
+    setDemoKind('custom');
+    setSharedNotice(null);
+    setShareUrl(null);
+    setShareMessage(null);
+    setFixNotice(null);
+    const uncoveredPart =
+      result.uncovered.length > 0
+        ? ` ${result.uncovered.length} line${result.uncovered.length === 1 ? '' : 's'} not covered — kept as notes, not checked.`
+        : '';
+    setDayNotice(
+      `Loaded ${result.matchedCount} matched stop${result.matchedCount === 1 ? '' : 's'} from your paste.${uncoveredPart} Checked on ${formatDateLong(date)} — change the visit date if your day is a different date.`,
+    );
+    scrollToId('day');
   }
 
   function clearDay() {
@@ -183,6 +310,7 @@ export default function App() {
     setFixNotice(null);
     setShareUrl(null);
     setShareMessage(null);
+    setDayNotice(null);
     setDemoKind('custom');
   }
 
@@ -198,6 +326,7 @@ export default function App() {
     setDemoKind('custom');
     setSharedNotice(null);
     setFixNotice(null);
+    setDayNotice(null);
     invalidateShare();
     // Fixes are kept on purpose: if a swap is invalidated by the new date,
     // it moves from "fixed" to "invalidated" instead of being counted as fixed.
@@ -477,371 +606,433 @@ export default function App() {
       "A guest's last day with a locked 4:00 PM appointment. Press Fix my day — the locked stop stays put.";
   } else if (demoKind === 'sample') {
     heroHint =
-      'A normal Wednesday where every stop fits. Try editing a time to see the overlap and transfer checks.';
+      'A clean Wednesday where every stop fits. Try editing a time to see the overlap and transfer checks.';
   } else {
     heroHint =
       'Edit times, durations or places — overlaps, last entry and estimated transfer buffers are checked automatically.';
   }
 
+  const cleanDay = stopCount > 0 && remainingCount === 0 && dataWarningCount === 0;
+  const themeTarget = nextTheme(theme);
+  const closedCount = itinerary.counts.closed;
+  const cautionCount = itinerary.counts.caution;
+  const goCount = itinerary.counts.go;
+
   return (
-    <div className="app">
+    <div className="app" id="top">
       <a className="skip-link" href="#day">
         Skip to your day
       </a>
 
       <header className="site-header">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            ✓
-          </span>
-          <span className="brand-name">
-            Seoul <em>PlanCheck</em>
-          </span>
+        <div className="container header-inner">
+          <a className="brand" href="#top" title="Back to top">
+            <span className="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                <path d="M3 8.6 6.4 12 13 4.6" />
+              </svg>
+            </span>
+            <span className="brand-text">
+              <span className="brand-name">
+                Korea <em>PlanCheck</em>
+              </span>
+              <span className="brand-sub">Seoul Live</span>
+            </span>
+          </a>
+
+          <nav className="site-nav" aria-label="Main">
+            <a href="#check">Check</a>
+            <a href="#for-hotels">For hotels</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#about">About</a>
+          </nav>
+
+          <div className="header-tools">
+            <button
+              type="button"
+              className="theme-toggle"
+              data-testid="theme-toggle"
+              aria-label={`Switch to ${themeTarget} theme`}
+              title={`Switch to ${themeTarget} theme`}
+              onClick={toggleTheme}
+            >
+              <ThemeIcon theme={theme} />
+            </button>
+            <details className="mobile-menu">
+              <summary aria-label="Open menu">Menu</summary>
+              <nav className="mobile-nav" aria-label="Mobile">
+                <a href="#check">Check</a>
+                <a href="#for-hotels">For hotels</a>
+                <a href="#how-it-works">How it works</a>
+                <a href="#about">About</a>
+              </nav>
+            </details>
+          </div>
         </div>
-        <span className="brand-sub">Check it. Fix it. Keep your Seoul day.</span>
       </header>
 
       <main>
-        <section className="hero" aria-labelledby="hero-title">
-          <p className="eyebrow">Check it. Fix it. Keep your Seoul day.</p>
-          <h1 id="hero-title">Will your Seoul day actually work?</h1>
-          <p className="lede">
-            Spot closed attractions, tight transfers and backup plans that may fail. Fix your day without
-            moving the bookings you need to keep.
-          </p>
-
-          <div className="hero-actions">
-            <button
-              type="button"
-              className="btn btn-primary btn-demo"
-              data-testid="holiday-demo"
-              onClick={loadHolidayDemo}
-            >
-              Try a Tuesday after a Holiday
-            </button>
-            <button type="button" className="btn btn-ghost" data-testid="tuesday-demo" onClick={loadTuesdayDemo}>
-              Try a Tuesday in Seoul
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              data-testid="concierge-demo"
-              onClick={loadConciergeDemo}
-            >
-              Hotel concierge example
-            </button>
+        <section className="hero container" id="check" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <h1 id="hero-title">Will your Seoul day actually work?</h1>
+            <p className="lede">
+              Paste the day you already planned. We check official hours, holidays and transfer gaps — and fix
+              it without moving your locked bookings.
+            </p>
+            <p className="trust-strip">
+              Free · No login · No ads · {PLACES.length} verified Seoul places · Official source on every
+              verdict
+            </p>
+            <p className="hero-hint" data-testid="demo-hint">
+              {heroHint}
+            </p>
           </div>
 
-          <p className="hero-hint" data-testid="demo-hint">
-            {heroHint}
-          </p>
+          <Composer
+            cityId={cityId}
+            onCityChange={setCityId}
+            onUsePasted={handleUsePasted}
+            onLoadPreset={loadPreset}
+            activePreset={demoKind}
+          />
         </section>
 
-        {failedBackup ? (
-          <section className="aha" role="status" aria-live="polite" data-testid="aha-banner">
-            <p className="aha-kicker">Backup plan check</p>
-            <h2>{BACKUP_FAILURE_MESSAGE}</h2>
-            <p className="aha-body">
-              <strong>{failedBackup.rejectedName}</strong> would normally work as a backup — but it is caught
-              by the same rule: {failedBackup.rejectedReason}
-            </p>
-            <p className="aha-sub">{RECHECK_MESSAGE}</p>
-          </section>
-        ) : null}
-
-        <section className="panel day-bar" aria-label="Visit date">
-          <div className="day-field">
-            <label htmlFor="visit-date">Visit date</label>
-            <input
-              id="visit-date"
-              type="date"
-              value={date}
-              onChange={(event) => handleDateChange(event.target.value)}
-            />
-          </div>
-          <div className="day-meta">
-            <span className="chip chip-strong" data-testid="date-label">
-              {formatDateLong(date)}
-            </span>
-            <span className="chip">Asia/Seoul local time</span>
-            {holidayToday ? (
-              <span className="chip chip-holiday" data-testid="holiday-chip">
-                Public holiday: {holidayToday.name} ({holidayToday.koreanName})
-              </span>
-            ) : null}
-            {holidayPrev ? (
-              <span className="chip chip-holiday" data-testid="prev-holiday-chip">
-                Day before is a holiday: {holidayPrev.koreanName} ({formatMonthDayWithWeekday(prevDate)}) —
-                closure shift applies
-              </span>
-            ) : null}
-            {simulatePrevHoliday ? (
-              <span className="chip chip-holiday" data-testid="simulated-holiday-chip">
-                Simulated holiday: {formatMonthDayWithWeekday(prevDate)}
-              </span>
-            ) : null}
-            {!holidayCovered ? (
-              <span className="chip chip-warn" data-testid="holiday-coverage-chip">
-                Holiday data: 2027 only
-              </span>
-            ) : null}
-            <label className="switch switch-inline" htmlFor="holiday-toggle">
+        <section className="daybar-wrap" aria-label="Visit date">
+          <div className="container daybar">
+            <div className="daybar-main">
+              <label htmlFor="visit-date" className="daybar-label">
+                Visit date
+              </label>
               <input
-                id="holiday-toggle"
-                type="checkbox"
-                checked={simulatePrevHoliday}
-                onChange={(event) => handleHolidayToggle(event.target.checked)}
+                id="visit-date"
+                type="date"
+                value={date}
+                onChange={(event) => handleDateChange(event.target.value)}
               />
-              <span className="switch-track" aria-hidden="true">
-                <span className="switch-thumb" />
+              <span className="date-long" data-testid="date-label">
+                {formatDateLong(date)}
               </span>
-              <span className="switch-label">Simulate: the day before is a public holiday</span>
-            </label>
-          </div>
-          <div className="day-actions">
-            <button type="button" className="btn btn-ghost btn-small" data-testid="sample-demo" onClick={loadSample}>
-              Sample Wednesday
-            </button>
-            <button type="button" className="btn btn-ghost btn-small" onClick={clearDay}>
-              Clear day
-            </button>
-          </div>
-        </section>
-
-        <section className="summary" aria-live="polite" data-testid="summary">
-          <div className="summary-counts">
-            <span className="count count-go">✓ {itinerary.counts.go} look good</span>
-            <span className="count count-caution">! {itinerary.counts.caution} check first</span>
-            <span className="count count-closed">× {itinerary.counts.closed} can&apos;t visit</span>
-            {itinerary.overlaps.length > 0 ? (
-              <span className="count count-closed" data-testid="count-overlap">
-                ⇄ {itinerary.overlaps.length} overlap{itinerary.overlaps.length === 1 ? '' : 's'}
-              </span>
-            ) : null}
-            {itinerary.transferConflicts.length > 0 ? (
-              <span className="count count-caution" data-testid="count-transfer">
-                🚶 {itinerary.transferConflicts.length} tight transfer
-                {itinerary.transferConflicts.length === 1 ? '' : 's'}
-              </span>
-            ) : null}
-          </div>
-          <p className="summary-line" data-testid="summary-line">
-            {summaryLine}
-          </p>
-
-          <div className="fix-stats" data-testid="fix-stats">
-            <span>
-              <strong>{appliedCount}</strong> fixes applied
-            </span>
-            <span>
-              <strong>{resolvedCount}</strong> currently resolved
-            </span>
-            <span className={invalidatedCount > 0 ? 'stat-warn' : ''}>
-              <strong>{invalidatedCount}</strong> invalidated
-            </span>
-            <span>
-              <strong>{remainingCount}</strong> remaining conflicts
-            </span>
-          </div>
-
-          {itinerary.dataWarnings.length > 0 ? (
-            <div className="data-notes" data-testid="data-notes">
-              <p className="data-notes-title">
-                Data notes to verify ({itinerary.dataWarnings.length})
-              </p>
-              <ul>
-                {itinerary.dataWarnings.map((warning) => (
-                  <li key={warning.id}>
-                    <strong>{warning.headline}.</strong> {warning.message}
-                  </li>
-                ))}
-              </ul>
+              <span className="daybar-tz">Asia/Seoul local time</span>
+              {holidayToday ? (
+                <span className="chip chip-holiday" data-testid="holiday-chip">
+                  Public holiday: {holidayToday.name} ({holidayToday.koreanName})
+                </span>
+              ) : null}
+              {holidayPrev ? (
+                <span className="chip chip-holiday" data-testid="prev-holiday-chip">
+                  Day before is a holiday: {holidayPrev.koreanName} ({formatMonthDayWithWeekday(prevDate)}) —
+                  closure shift applies
+                </span>
+              ) : null}
+              {simulatePrevHoliday ? (
+                <span className="chip chip-holiday" data-testid="simulated-holiday-chip">
+                  Simulated holiday: {formatMonthDayWithWeekday(prevDate)}
+                </span>
+              ) : null}
+              {!holidayCovered ? (
+                <span className="chip chip-warn" data-testid="holiday-coverage-chip">
+                  Holiday data: 2027 only
+                </span>
+              ) : null}
             </div>
-          ) : null}
-        </section>
-
-        <div className="fix-bar" data-testid="fix-bar">
-          <button
-            type="button"
-            className="btn btn-primary btn-fix"
-            data-testid="fix-my-day"
-            onClick={handleFixMyDay}
-          >
-            ⚡ Fix my day
-          </button>
-          <button type="button" className="btn btn-ghost" data-testid="share-button" onClick={handleShare}>
-            Share this day
-          </button>
-          <p className="fix-bar-note">
-            Locked stops never move. Time shift → unused verified alternative → day-move suggestion.
-            Unresolved stays honest.
-          </p>
-          {fixNotice ? (
-            <p className="fix-notice" role="status" data-testid="fix-notice">
-              {fixNotice}
-            </p>
-          ) : null}
-        </div>
-
-        <BeforeAfter records={records} statuses={statuses} onUndoLast={undoLastFix} />
-
-        <section className="itinerary" id="day" aria-label="Your day">
-          <div className="itinerary-head">
-            <div>
-              <p className="section-kicker">Itinerary check + Fix my day</p>
-              <h2>Your day — {formatDateLong(date)}</h2>
-            </div>
-            <span className="stop-count">
-              {itinerary.results.length} / {PLACES.length} verified places
-            </span>
-          </div>
-
-          {itinerary.results.length === 0 ? (
-            <div className="empty-day">
-              <p>Your day is empty. Add a verified place below, or load a real example.</p>
-              <button type="button" className="btn btn-primary" onClick={loadHolidayDemo}>
-                Try a Tuesday after a Holiday
+            <div className="daybar-tools">
+              <details className="more-options">
+                <summary>More options</summary>
+                <div className="more-panel">
+                  <label className="switch switch-inline" htmlFor="holiday-toggle">
+                    <input
+                      id="holiday-toggle"
+                      type="checkbox"
+                      checked={simulatePrevHoliday}
+                      onChange={(event) => handleHolidayToggle(event.target.checked)}
+                    />
+                    <span className="switch-track" aria-hidden="true">
+                      <span className="switch-thumb" />
+                    </span>
+                    <span className="switch-label">Simulate: the day before is a public holiday</span>
+                  </label>
+                  <p className="more-note">
+                    Test option only: pretends the previous day is a public holiday to show the closure shift
+                    rule. It is not a real holiday.
+                  </p>
+                </div>
+              </details>
+              <button type="button" className="text-link danger-link" onClick={clearDay}>
+                Clear day
               </button>
             </div>
-          ) : (
-            <Timeline
-              itinerary={itinerary}
-              onUpdateStop={updateStop}
-              onRemoveStop={removeStop}
-              onToggleLock={toggleLock}
-              onApplySuggestion={applySuggestion}
-            />
-          )}
-        </section>
-
-        <section className="panel share-panel" aria-label="Share this day" data-testid="share-panel">
-          <p className="section-kicker">Zero-database share link</p>
-          <h2>Send this day — the plan travels in the link</h2>
-          <p className="share-text">
-            The link packs only the date, place IDs, times, durations and lock flags into the URL after{' '}
-            <code>#plan=</code>. No account, no database, no names, phone numbers or booking references.
-            Whoever opens it gets the day <strong>re-checked with the current rules</strong>.
-          </p>
-          <p className="share-hotel">
-            <strong>For hotels &amp; guesthouses:</strong> check a guest&apos;s day, lock their fixed booking
-            with the 🔒 buttons, press <em>Fix my day</em>, then send this link. Try the{' '}
-            <button type="button" className="link-btn" onClick={loadConciergeDemo}>
-              hotel concierge example
-            </button>
-            .
-          </p>
-          {shareUrl ? (
-            <div className="share-result" data-testid="share-result">
-              <label htmlFor="share-url">Share link</label>
-              <input
-                id="share-url"
-                data-testid="share-url"
-                readOnly
-                value={shareUrl}
-                onFocus={(event) => event.currentTarget.select()}
-              />
-              <p className="share-message" role="status">
-                {shareMessage}
-              </p>
-            </div>
-          ) : (
-            <p className="share-hint">
-              Press <strong>Share this day</strong> in the bar above to generate the link for this day.
-            </p>
-          )}
-        </section>
-
-        <section className="panel b2b" id="for-hotels" aria-labelledby="b2b-title" data-testid="b2b-section">
-          <div className="b2b-head">
-            <div>
-              <p className="section-kicker">For hotel &amp; guesthouse teams</p>
-              <h2 id="b2b-title">Check a guest&apos;s Seoul day before they leave.</h2>
-            </div>
-            <button
-              type="button"
-              className="btn btn-primary"
-              data-testid="b2b-concierge"
-              onClick={loadConciergeDemo}
-            >
-              Try the concierge workflow →
-            </button>
           </div>
-          <p className="b2b-lede">
-            A guest has a fixed 4 PM booking, a museum that&apos;s closed tomorrow, and a plan with too little
-            travel time. Check the conflicts, protect their booking, and share an updated itinerary in one link.
-          </p>
-          <ol className="b2b-steps">
-            <li>
-              <span className="b2b-step-num" aria-hidden="true">
-                1
-              </span>
-              <div>
-                <h3>Load the guest&apos;s draft</h3>
-                <p>Start from the concierge example or add the guest&apos;s own stops — no login, no account.</p>
-              </div>
-            </li>
-            <li>
-              <span className="b2b-step-num" aria-hidden="true">
-                2
-              </span>
-              <div>
-                <h3>Lock the confirmed reservation</h3>
-                <p>Press 🔒 Lock time or Lock place on anything the guest cannot move, like a 4 PM tour.</p>
-              </div>
-            </li>
-            <li>
-              <span className="b2b-step-num" aria-hidden="true">
-                3
-              </span>
-              <div>
-                <h3>One-tap Fix my day</h3>
-                <p>
-                  Time shift → unused verified alternative → honest Unresolved. The locked booking never moves.
+        </section>
+
+        <section className="check-band" aria-label="Verdict and your day">
+          <div className="container verdict-grid">
+            <div className="verdict-col">
+              <div className="verdict-card" data-testid="summary" aria-live="polite">
+                {stopCount > 0 ? (
+                  <div className="verdict-counts">
+                    {closedCount > 0 ? (
+                      <div className="vcount vcount-closed" data-testid="count-closed">
+                        <span className="v-num">{closedCount}</span> <span className="v-label">can&apos;t visit</span>
+                      </div>
+                    ) : null}
+                    {cautionCount > 0 ? (
+                      <div className="vcount vcount-caution" data-testid="count-caution">
+                        <span className="v-num">{cautionCount}</span> <span className="v-label">check first</span>
+                      </div>
+                    ) : null}
+                    {goCount > 0 ? (
+                      <div className="vcount vcount-go" data-testid="count-go">
+                        <span className="v-num">{goCount}</span> <span className="v-label">look good</span>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {itinerary.overlaps.length > 0 || itinerary.transferConflicts.length > 0 ? (
+                  <div className="verdict-extra">
+                    {itinerary.overlaps.length > 0 ? (
+                      <span className="v-extra v-extra-closed" data-testid="count-overlap">
+                        ⇄ {itinerary.overlaps.length} overlap{itinerary.overlaps.length === 1 ? '' : 's'}
+                      </span>
+                    ) : null}
+                    {itinerary.transferConflicts.length > 0 ? (
+                      <span className="v-extra v-extra-caution" data-testid="count-transfer">
+                        → {itinerary.transferConflicts.length} tight transfer
+                        {itinerary.transferConflicts.length === 1 ? '' : 's'}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <p className="summary-line" data-testid="summary-line">
+                  {summaryLine}
+                </p>
+
+                {failedBackup ? (
+                  <div className="aha" role="status" aria-live="polite" data-testid="aha-banner">
+                    <p className="aha-kicker">Backup plan check</p>
+                    <p className="aha-title">{BACKUP_FAILURE_MESSAGE}</p>
+                    <p className="aha-body">
+                      <strong>{failedBackup.rejectedName}</strong> would normally work as a backup — but it is
+                      caught by the same rule: {failedBackup.rejectedReason}
+                    </p>
+                    <p className="aha-sub">{RECHECK_MESSAGE}</p>
+                  </div>
+                ) : null}
+
+                {itinerary.dataWarnings.length > 0 ? (
+                  <div className="data-notes" data-testid="data-notes">
+                    <p className="data-notes-title">Data notes to verify ({itinerary.dataWarnings.length})</p>
+                    <ul>
+                      {itinerary.dataWarnings.map((warning) => (
+                        <li key={warning.id}>
+                          <strong>{warning.headline}.</strong> {warning.message}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {cleanDay ? (
+                  <div className="clean-banner" data-testid="clean-banner">
+                    <p>
+                      <strong>This day works.</strong> See the day that doesn&apos;t — Tue, Mar 2, 2027, the
+                      day after 삼일절, when Gyeongbokgung and its usual backup Deoksugung are both closed.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-small"
+                      data-testid="see-failing-day"
+                      onClick={loadHolidayDemo}
+                    >
+                      See a failing day →
+                    </button>
+                  </div>
+                ) : null}
+
+                {appliedCount > 0 ? (
+                  <div className="fix-stats" data-testid="fix-stats">
+                    <span>
+                      <strong>{appliedCount}</strong> fix{appliedCount === 1 ? '' : 'es'} applied
+                    </span>
+                    {resolvedCount > 0 ? (
+                      <span>
+                        <strong>{resolvedCount}</strong> currently resolved
+                      </span>
+                    ) : null}
+                    {invalidatedCount > 0 ? (
+                      <span className="stat-warn">
+                        <strong>{invalidatedCount}</strong> invalidated
+                      </span>
+                    ) : null}
+                    {remainingCount > 0 ? (
+                      <span>
+                        <strong>{remainingCount}</strong> remaining conflict{remainingCount === 1 ? '' : 's'}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <div className={`verdict-actions${remainingCount > 0 && stopCount > 0 ? ' has-fix' : ''}`}>
+                  {remainingCount > 0 && stopCount > 0 ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-fix"
+                      data-testid="fix-my-day"
+                      onClick={handleFixMyDay}
+                    >
+                      <BoltIcon /> Fix my day
+                    </button>
+                  ) : null}
+                  {stopCount > 0 ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      data-testid="share-button"
+                      onClick={handleShare}
+                    >
+                      Share this day
+                    </button>
+                  ) : null}
+                  {cleanDay ? (
+                    <p className="clean-line" data-testid="clean-line">
+                      No conflicts. Nothing to fix.
+                    </p>
+                  ) : null}
+                  {fixNotice ? (
+                    <p className="fix-notice" role="status" data-testid="fix-notice">
+                      {fixNotice}
+                    </p>
+                  ) : null}
+                </div>
+
+                {sourcePlace ? (
+                  <p className="source-line">
+                    <a
+                      className="source-badge"
+                      data-testid="source-badge"
+                      href={sourcePlace.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Source: {sourcePlace.sourceLabel} · verified {formatDateShort(sourcePlace.verifiedOn)} ↗
+                    </a>
+                  </p>
+                ) : null}
+
+                <p className="fix-bar-note">
+                  Locked stops never move. Time shift → unused verified alternative → day-move suggestion.
+                  Unresolved stays honest.
                 </p>
               </div>
-            </li>
-            <li>
-              <span className="b2b-step-num" aria-hidden="true">
-                4
-              </span>
-              <div>
-                <h3>Share the #plan= link</h3>
-                <p>One link with zero login and no database — opening it re-checks the day with current rules.</p>
+            </div>
+
+            <div className="day-col" id="day">
+              <div className="itinerary-head">
+                <div>
+                  <p className="section-kicker">Itinerary check</p>
+                  <h2>Your day — {formatDateLong(date)}</h2>
+                </div>
+                <span className="stop-count">
+                  {itinerary.results.length} / {PLACES.length} verified places
+                </span>
               </div>
-            </li>
-          </ol>
-          <p className="b2b-honesty" data-testid="b2b-honesty">
-            <strong>Honest status:</strong> this is a commercial hypothesis for{' '}
-            <code>#commercial-potential</code>, not a claim of revenue. The free planner and this concierge
-            workflow are already built into the page. A paid pilot for hotels — guest-house templates, brand
-            name, multilingual notes and managed data updates — is what we want to test with a few properties.
-            No paying customers yet.
-          </p>
+
+              {dayNotice ? (
+                <p className="day-notice" role="status" data-testid="day-notice">
+                  {dayNotice}
+                </p>
+              ) : null}
+
+              {itinerary.results.length === 0 ? (
+                <div className="empty-day">
+                  <p>Your day is empty. Paste a day above, add a verified place below, or load a real example.</p>
+                  <button type="button" className="btn btn-secondary btn-small" onClick={loadHolidayDemo}>
+                    See a failing day →
+                  </button>
+                </div>
+              ) : (
+                <Timeline
+                  itinerary={itinerary}
+                  onUpdateStop={updateStop}
+                  onRemoveStop={removeStop}
+                  onToggleLock={toggleLock}
+                  onApplySuggestion={applySuggestion}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="container after-band">
+            <BeforeAfter records={records} statuses={statuses} onUndoLast={undoLastFix} />
+          </div>
         </section>
+
+        <section className="share-band" id="share" aria-label="Share this day">
+          <div className="container share-inner">
+            <div className="share-copy">
+              <p className="section-kicker">Zero-database share link</p>
+              <h2>Send this day — the plan travels in the link</h2>
+              <p className="share-text">
+                The link packs only the date, place IDs, times, durations and lock flags into the URL after{' '}
+                <code>#plan=</code>. No account, no database, no names, phone numbers or booking references.
+                Whoever opens it gets the day <strong>re-checked with the current rules</strong>.
+              </p>
+            </div>
+            <div className="share-box" data-testid="share-panel">
+              {shareUrl ? (
+                <div className="share-result" data-testid="share-result">
+                  <label htmlFor="share-url">Share link</label>
+                  <input
+                    id="share-url"
+                    data-testid="share-url"
+                    readOnly
+                    value={shareUrl}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  <p className="share-message" role="status">
+                    {shareMessage}
+                  </p>
+                </div>
+              ) : (
+                <p className="share-hint">
+                  Press <strong>Share this day</strong> above to generate and copy the link. The same link is
+                  already built into the hotel kit below.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <ForHotels shareUrl={liveShareUrl} onLoadConcierge={() => loadConciergeDemo({ scroll: true })} />
 
         <PlacePicker usedPlaceIds={usedPlaceIds} onAdd={addPlace} />
 
         <EvaluationPanel />
 
         <HowItWorks />
+
+        <About />
       </main>
 
       <footer className="site-footer">
-        <p>
-          <strong>Seoul PlanCheck</strong> · Check it. Fix it. Keep your Seoul day. · Built for the AWS
-          Amplify Your Ideas competition (#commercial-potential).
-        </p>
-        <p>
-          Place data verified 2026-12-21 to 2026-12-22 · Official 2027 Korean holidays verified{' '}
-          {HOLIDAYS_VERIFIED_ON} (Asia/Seoul). Not affiliated with any venue — always check the official
-          link in each receipt before you go.
-        </p>
-        <p>
-          No AI at runtime · no external APIs · no affiliate or tracking links ·{' '}
-          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-            GitHub repository ↗
-          </a>
-        </p>
+        <div className="container footer-inner">
+          <p>
+            <strong>Korea PlanCheck</strong> · Check it. Fix it. Keep your Seoul day. · Built for the AWS
+            Amplify Your Ideas competition (#commercial-potential).
+          </p>
+          <p>
+            Place data verified 2026-12-21 to 2026-12-22 · Official 2027 Korean holidays verified{' '}
+            {HOLIDAYS_VERIFIED_ON} (Asia/Seoul). Not affiliated with any venue — always check the official
+            link in each receipt before you go.
+          </p>
+          <p>
+            No AI at runtime · no external APIs · no affiliate or tracking links ·{' '}
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+              GitHub repository ↗
+            </a>
+          </p>
+        </div>
       </footer>
     </div>
   );
