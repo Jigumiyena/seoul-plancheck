@@ -148,7 +148,7 @@ every P0/P1 defect and adds the top product upgrades:
    (Dec 21–22, 2026), an error-report link (GitHub issues) and the local-only privacy promise.
 7. **Progressive disclosure** — conflict stops open by default, clean stops collapse to one 56px
    line. **197 automated tests** (166 v3.1 + 30 new v3.2 parser/city/QR/UI + 1 first-screen test).
-   Live at <https://seoul-plancheck.amplify.app> — deployed Dec 23, 2026 (Amplify Gen 3, Basic plan, $0; deployment `9x6swbnwh5`).
+   Live at <https://seoul-plancheck.amplify.app> — v3.2.1 deployed Dec 24, 2026 (Amplify Gen 3, Basic plan, $0; deployment `ofl24hew7d`).
 
 ### New in v3.2.1 (footer YouTube guide link)
 
