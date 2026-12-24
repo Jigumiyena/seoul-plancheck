@@ -2588,6 +2588,22 @@ main > .panel {
   color: var(--muted);
 }
 
+/* Quiet YouTube walkthrough link (v3.2.1) */
+.footer-guide a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 24px; /* WCAG 2.2 AA target size (2.5.8) */
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.footer-guide svg {
+  flex: none;
+}
+
 /* ==========================================================================
    Responsive
    ========================================================================== */

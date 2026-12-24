@@ -150,6 +150,12 @@ every P0/P1 defect and adds the top product upgrades:
    line. **197 automated tests** (166 v3.1 + 30 new v3.2 parser/city/QR/UI + 1 first-screen test).
    Live at <https://seoul-plancheck.amplify.app> — deployed Dec 23, 2026 (Amplify Gen 3, Basic plan, $0; deployment `9x6swbnwh5`).
 
+### New in v3.2.1 (footer YouTube guide link)
+
+- One quiet footer line — **Watch the quick walkthrough on YouTube (v2.2 preview) ↗** — linking to
+  <https://www.youtube.com/watch?v=2NelyIpkc4c> (`target="_blank" rel="noopener noreferrer"`). The
+  recording shows the older v2.2 screen, so the label says so honestly; nothing else changed.
+
 ## Measured evaluation (55 hand-verified itineraries)
 
 Run `npm run eval` (also shown live in the app's Evaluation panel, computed at runtime):

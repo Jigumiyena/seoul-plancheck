@@ -55,6 +55,7 @@ import type { FixChange, FixChangeStatus, FixRecord } from './uiTypes';
 import './App.css';
 
 const REPO_URL = 'https://github.com/Jigumiyena/seoul-plancheck';
+const YOUTUBE_GUIDE_URL = 'https://www.youtube.com/watch?v=2NelyIpkc4c';
 
 type DemoKind = 'sample' | 'tuesday' | 'holiday' | 'concierge' | 'custom' | 'shared';
 
@@ -1030,6 +1031,31 @@ export default function App() {
             No AI at runtime · no external APIs · no affiliate or tracking links ·{' '}
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
               GitHub repository ↗
+            </a>
+          </p>
+          <p className="footer-guide">
+            <a
+              href={YOUTUBE_GUIDE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="footer-youtube-guide"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect x="2.5" y="5" width="19" height="14" rx="4" />
+                <path d="m10 9.2 5 2.8-5 2.8Z" fill="currentColor" stroke="none" />
+              </svg>
+              <span>Watch the quick walkthrough on YouTube (v2.2 preview) ↗</span>
             </a>
           </p>
         </div>

@@ -176,6 +176,19 @@ describe('Korea PlanCheck v3.2 UI — composer, city, theme, hotel kit, about', 
     expect(document.getElementById('about')).toBeInTheDocument();
   });
 
+  it('footer carries one quiet YouTube walkthrough link that opens safely in a new tab and says it is a v2.2 preview', () => {
+    render(<App />);
+    const footer = document.querySelector('.site-footer') as HTMLElement;
+    const link = within(footer).getByTestId('footer-youtube-guide');
+    expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=2NelyIpkc4c');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.getAttribute('rel')).toContain('noreferrer');
+    expect(link).toHaveTextContent('YouTube');
+    expect(link).toHaveTextContent('v2.2 preview');
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('QA holiday simulation lives inside More options instead of the first screen', () => {
     render(<App />);
     const more = document.querySelector('.more-options') as HTMLDetailsElement;
