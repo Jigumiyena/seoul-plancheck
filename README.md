@@ -148,7 +148,7 @@ every P0/P1 defect and adds the top product upgrades:
    (Dec 21–22, 2026), an error-report link (GitHub issues) and the local-only privacy promise.
 7. **Progressive disclosure** — conflict stops open by default, clean stops collapse to one 56px
    line. **197 automated tests** (166 v3.1 + 30 new v3.2 parser/city/QR/UI + 1 first-screen test).
-   Live at <https://seoul-plancheck.amplify.app> — v3.2.1 deployed Dec 24, 2026 (Amplify Gen 3, Basic plan, $0; deployment `ofl24hew7d`).
+   Live at <https://seoul-plancheck.amplify.app> — v3.3.1 deployed Dec 25, 2026 (Amplify Gen 3, Basic plan, $0; deployment `8w8qt3h4xp`).
 
 ### New in v3.2.1 (footer YouTube guide link)
 
@@ -156,7 +156,7 @@ every P0/P1 defect and adds the top product upgrades:
   <https://www.youtube.com/watch?v=2NelyIpkc4c> (`target="_blank" rel="noopener noreferrer"`). The
   recording shows the older v2.2 screen, so the label says so honestly; nothing else changed.
 
-### New in v3.3.0 (mobile-first simplification — local, not pushed/deployed yet)
+### New in v3.3.0 (mobile-first simplification — shipped in v3.3.1)
 
 1. **One 3-step card on the first screen** — ① Visit date (with the holiday-shift chip),
    ② Paste your day (3-line box + starter example chips: **Winter Tuesday · Jan 5**, Holiday trap · Mar 2,
@@ -182,9 +182,9 @@ every P0/P1 defect and adds the top product upgrades:
 5. **Less page to scroll** — the verified-place picker starts collapsed (`Show list (27)`), the old
    day bar is folded into step ①, and the mobile page height at 390×844 drops from 10,542px to 7,690px.
    **206 automated tests** (198 v3.2-suite + 8 new v3.3 UI), `verify:dist` 21/21, axe-core 0 violations.
-   **Not pushed and not deployed** — awaiting Minwoo's OK after the before/after screenshots.
+   Shipped live in v3.3.1 (Dec 25, 2026, deployment `8w8qt3h4xp`).
 
-### New in v3.3.1 (convenience & readability — local, not pushed/deployed yet)
+### New in v3.3.1 (convenience & readability)
 
 1. **Unambiguous dates** — the Visit date step prints the ISO readout **`2027-03-02 (Tue)`** right above
    the picker (no more MM/DD vs DD/MM guessing) plus three one-tap chips — **Today · Dec 25**,
@@ -211,7 +211,7 @@ every P0/P1 defect and adds the top product upgrades:
    `N tower`, `명동`, `북촌`, `bukchon`) and adds one in a single tap (a place already in the day shows
    `In your day`). The full picker uses the same alias matcher.
    **216 automated tests** (206 v3.3-suite + 10 new v3.3.1 helper/UI), `verify:dist` 21/21, axe-core
-   0 violations at 390×844 light/dark and 1440 desktop. **Not pushed and not deployed.**
+   0 violations at 390×844 light/dark and 1440 desktop. **Live at <https://seoul-plancheck.amplify.app> — deployed Dec 25, 2026 (deployment `8w8qt3h4xp`; GitHub `5f1d1cd`).**
 
 ## Measured evaluation (55 hand-verified itineraries)
 
@@ -347,7 +347,7 @@ No API keys, no `.env`, no backend. Needs **Node.js 22+** (built and tested with
 ```bash
 npm install
 npm run dev        # local dev server (Vite)
-npm test           # Vitest: 206 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 22 UI + 21 v3.2 engine + 9 v3.2 UI + 8 v3.3 UI)
+npm test           # Vitest: 216 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 22 UI + 21 v3.2 engine + 9 v3.2 UI + 8 v3.3 UI + 10 v3.3.1 UI)
 npm run eval       # 55-itinerary benchmark (prints the measured Baseline vs Current engine table)
 npm run build      # tsc -b && vite build → dist/
 npm run preview    # preview the production build
