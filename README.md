@@ -156,6 +156,63 @@ every P0/P1 defect and adds the top product upgrades:
   <https://www.youtube.com/watch?v=2NelyIpkc4c> (`target="_blank" rel="noopener noreferrer"`). The
   recording shows the older v2.2 screen, so the label says so honestly; nothing else changed.
 
+### New in v3.3.0 (mobile-first simplification — local, not pushed/deployed yet)
+
+1. **One 3-step card on the first screen** — ① Visit date (with the holiday-shift chip),
+   ② Paste your day (3-line box + starter example chips: **Winter Tuesday · Jan 5**, Holiday trap · Mar 2,
+   Clean Wednesday · Jan 6, Hotel guest · 4 PM lock), ③ **Check my day**. The city selector + Soon
+   cities, the simulate-holiday switch and Clear day moved into a compact `More options` accordion
+   under the card. At 390×844 the whole card and CTA finish inside the first fold (`cta bottom 708px`).
+2. **Traffic-light stop cards** — every stop starts collapsed as one scannable line:
+   `🔴 Closed / 🟡 Check first / 🟢 Open` + time + stop name + one short reason line (public hours
+   for open stops; the official headline — shortened to `Planned closure · Jan–Mar 2027` for a
+   planned notice — for issues). A conflicting stop with a place/time alternative gets one prominent
+   **Swap** / **Apply time** button on the row (day-move-only stops keep it in the drawer). Tapping the
+   row opens `Details & source`: the full verdict + reason, arrive time, **Stay** duration buttons
+   (30–120), Lock place / Lock time, the Smart Swap alternative list and the `VERIFIED DETAILS`
+   receipt (STATUS · CHECKED FOR · EFFECTIVE · SETTING · ADMISSION · SOURCE · VERIFIED ON · CAVEAT)
+   with official source links. Nothing was removed — only folded.
+3. **Compact alerts** — `Backup plan check` and `Data notes to verify` are now one-line `<details>`
+   alerts that expand to the full explanation (previously multi-paragraph blocks on first load).
+4. **Verified winter example offered up front** — `Winter Tuesday · Jan 5, 2027` uses only existing
+   verified winter data: Gyeongbokgung closed Tuesdays (winter 09:00–17:00), N Seoul Tower
+   observatory planned closure notice **Jan–Mar 2027** (VisitKorea), Namsangol winter closing 20:00,
+   Cafe Dalgang 19:30 vs its 20:00 closing (Check first). The default failing day stays **Mar 2, 2027**
+   and is labelled `Example` in the hint. No data was invented.
+5. **Less page to scroll** — the verified-place picker starts collapsed (`Show list (27)`), the old
+   day bar is folded into step ①, and the mobile page height at 390×844 drops from 10,542px to 7,690px.
+   **206 automated tests** (198 v3.2-suite + 8 new v3.3 UI), `verify:dist` 21/21, axe-core 0 violations.
+   **Not pushed and not deployed** — awaiting Minwoo's OK after the before/after screenshots.
+
+### New in v3.3.1 (convenience & readability — local, not pushed/deployed yet)
+
+1. **Unambiguous dates** — the Visit date step prints the ISO readout **`2027-03-02 (Tue)`** right above
+   the picker (no more MM/DD vs DD/MM guessing) plus three one-tap chips — **Today · Dec 25**,
+   **Tomorrow · Dec 26**, **This Sat · Dec 26** — always computed in Asia/Seoul (`quickDatesInSeoul`).
+2. **Auto-scroll + sticky one-line results bar + `Fix all`** — `Check my day` glides to the `#your-day`
+   result section after the new day paints. A slim sticky bar above the results reads
+   `🔴 2 closed · 🟢 3 open` (and adds `🟡 check first` / `⇄ overlap` / `→ tight transfer` when present)
+   with one **Fix all** button that applies the first safe swap / time-shift for every fixable
+   conflict. Day-move-only and unpublished-hour stops are never touched: once nothing safe is left,
+   `Fix all` steps aside and the bar says `↪ 1 day move only`, while the notice stays specific —
+   `Fixed 1 of 2 conflicts — 1 still needs your choice (day-move only or unpublished hours).`
+3. **Quieter open cards, louder problems, no more Swap collision** — `🟢 Open` cards use a neutral
+   border, a thin green left accent and a quiet dot + word badge; `🔴 Closed` / `🟡 Check first` get a
+   tinted border, a 4 px accent and a filled badge. **Swap** / **Apply time** moved to its own clean
+   bottom row (right-aligned compact pill) so it can never touch the place title. The repeated
+   `Details & source` label is gone — each row keeps a subtle `▾` chevron with a proper
+   `aria-label="Show details and source for …"`.
+4. **Two-line place names** — long names split at an existing separator only (`Bukchon Hanok Village`
+   / `Red Zone`, `Namsangol Hanok Village` / `Traditional Garden`); other rows show the Korean name as
+   the muted second line. Arrival times are bold (750) and tabular-nums aligned.
+5. **Calmer hero + bilingual quick-add search** — one primary example chip (`Holiday trap · Mar 2`)
+   with the rest behind a quiet `More examples ▾` row. A compact **Quick-add a place** search filters
+   the 32 verified places by English name, Korean name or common alias (`경복궁`, `Gyeongbokgung`,
+   `N tower`, `명동`, `북촌`, `bukchon`) and adds one in a single tap (a place already in the day shows
+   `In your day`). The full picker uses the same alias matcher.
+   **216 automated tests** (206 v3.3-suite + 10 new v3.3.1 helper/UI), `verify:dist` 21/21, axe-core
+   0 violations at 390×844 light/dark and 1440 desktop. **Not pushed and not deployed.**
+
 ## Measured evaluation (55 hand-verified itineraries)
 
 Run `npm run eval` (also shown live in the app's Evaluation panel, computed at runtime):
@@ -290,7 +347,7 @@ No API keys, no `.env`, no backend. Needs **Node.js 22+** (built and tested with
 ```bash
 npm install
 npm run dev        # local dev server (Vite)
-npm test           # Vitest: 197 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 22 UI + 21 v3.2 engine + 9 v3.2 UI)
+npm test           # Vitest: 206 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 22 UI + 21 v3.2 engine + 9 v3.2 UI + 8 v3.3 UI)
 npm run eval       # 55-itinerary benchmark (prints the measured Baseline vs Current engine table)
 npm run build      # tsc -b && vite build → dist/
 npm run preview    # preview the production build

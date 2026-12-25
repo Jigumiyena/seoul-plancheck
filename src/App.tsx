@@ -171,6 +171,15 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => resolveInitialTheme());
   const nextStopId = useRef(1);
   const nextFixId = useRef(1);
+  // v3.3.1: scroll to the result AFTER React has painted the new day, so the
+  // smooth glide lands exactly on #your-day (no layout-shift miss).
+  const pendingScroll = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pendingScroll.current) return;
+    const target = pendingScroll.current;
+    pendingScroll.current = null;
+    scrollToId(target);
+  }, [stops, date]);
 
   // ---- Theme: follows prefers-color-scheme until the visitor toggles ----
   useEffect(() => {
@@ -302,7 +311,8 @@ export default function App() {
     setDayNotice(
       `Loaded ${result.matchedCount} matched stop${result.matchedCount === 1 ? '' : 's'} from your paste.${uncoveredPart} Checked on ${formatDateLong(date)} — change the visit date if your day is a different date.`,
     );
-    scrollToId('day');
+    // v3.3.1: glide down to the result summary (verdict + your day) once the new day has rendered.
+    pendingScroll.current = 'your-day';
   }
 
   function clearDay() {
@@ -468,10 +478,49 @@ export default function App() {
   }
 
   function handleFixMyDay() {
+    const result = runFix('Fix my day');
+    if (!result) return;
+    const suggestionOnly =
+      result.changes.length === 0 &&
+      result.unresolved.length > 0 &&
+      result.unresolved.every((item) => Boolean(item.suggestion));
+    setFixNotice(
+      result.unresolved.length === 0
+        ? 'Fixed in one click — every change was re-checked with the same date and holiday rules.'
+        : suggestionOnly
+          ? `Nothing changed automatically — ${result.unresolved.length === 1 ? '1 stop needs' : `${result.unresolved.length} stops need`} a check before booking. See the suggestion below.`
+          : null,
+    );
+  }
+
+  /**
+   * v3.3.1 `Fix all` on the summary bar: one tap applies the first safe swap /
+   * time-shift for every fixable conflict. Stops that can only move to another
+   * day (or whose hours are unpublished) stay untouched and are reported honestly.
+   */
+  function handleFixAll() {
+    const result = runFix('Fix all');
+    if (!result) return;
+    const fixed = result.changes.length;
+    const left = result.unresolved.length;
+    const total = fixed + left;
+    const conflictWord = (n: number) => (n === 1 ? 'conflict' : 'conflicts');
+    let notice: string;
+    if (left === 0) {
+      notice = `Fixed all ${fixed} ${conflictWord(fixed)} in one tap — re-checked with the same date and holiday rules.`;
+    } else if (fixed === 0) {
+      notice = `Nothing changed automatically — ${left === 1 ? '1 conflict needs' : `${left} conflicts need`} your choice (day-move only or unpublished hours). See below.`;
+    } else {
+      notice = `Fixed ${fixed} of ${total} ${conflictWord(total)} — ${left === 1 ? '1 still needs' : `${left} still need`} your choice (day-move only or unpublished hours). See below.`;
+    }
+    setFixNotice(notice);
+  }
+
+  function runFix(recordLabel: 'Fix my day' | 'Fix all') {
     const result = fixMyDay(stops, date, holidays);
     if (result.changes.length === 0 && result.unresolved.length === 0) {
       setFixNotice('No conflicts to fix — this day already works.');
-      return;
+      return null;
     }
     const beforeByStop = new Map(result.before.results.map((item) => [item.stop.id, item]));
     const afterByStop = new Map(result.after.results.map((item) => [item.stop.id, item]));
@@ -503,7 +552,7 @@ export default function App() {
     nextFixId.current += 1;
     const record: FixRecord = {
       id: fixId,
-      label: 'Fix my day',
+      label: recordLabel,
       changes,
       unresolved: result.unresolved.map((item) => ({
         conflictId: item.conflictId,
@@ -531,17 +580,7 @@ export default function App() {
     setRecords((prev) => [...prev, record]);
     setDemoKind('custom');
     invalidateShare();
-    const suggestionOnly =
-      result.changes.length === 0 &&
-      result.unresolved.length > 0 &&
-      result.unresolved.every((item) => Boolean(item.suggestion));
-    setFixNotice(
-      result.unresolved.length === 0
-        ? 'Fixed in one click — every change was re-checked with the same date and holiday rules.'
-        : suggestionOnly
-          ? `Nothing changed automatically — ${result.unresolved.length === 1 ? '1 stop needs' : `${result.unresolved.length} stops need`} a check before booking. See the suggestion below.`
-          : null,
-    );
+    return result;
   }
 
   function undoLastFix() {
@@ -598,16 +637,16 @@ export default function App() {
     heroHint = sharedNotice;
   } else if (demoKind === 'holiday') {
     heroHint =
-      'Tuesday, Mar 2, 2027 — the real day after 삼일절 (Mar 1, a Monday public holiday). Gyeongbokgung is closed, and the usual Deoksugung backup is closed too.';
+      'Example · Tue, Mar 2, 2027 — the real day after 삼일절 (Mar 1, a Monday public holiday). Gyeongbokgung is closed, and its usual Deoksugung backup is closed too. Planning winter? Try Winter Tuesday · Jan 5.';
   } else if (demoKind === 'tuesday') {
     heroHint =
-      'Tuesday, Jan 5, 2027 — a normal winter Tuesday. Gyeongbokgung is closed and the N Seoul Tower observatory has a planned closure notice.';
+      'Winter example · Tue, Jan 5, 2027 — Gyeongbokgung is closed on Tuesdays, the N Seoul Tower observatory has a planned closure notice (Jan–Mar 2027), and Cafe Dalgang at 19:30 runs past its 20:00 winter closing.';
   } else if (demoKind === 'concierge') {
     heroHint =
       "A guest's last day with a locked 4:00 PM appointment. Press Fix my day — the locked stop stays put.";
   } else if (demoKind === 'sample') {
     heroHint =
-      'A clean Wednesday where every stop fits. Try editing a time to see the overlap and transfer checks.';
+      'Example · Wed, Jan 6, 2027 — a clean winter day where every stop fits. Edit a time to see the overlap and transfer checks.';
   } else {
     heroHint =
       'Edit times, durations or places — overlaps, last entry and estimated transfer buffers are checked automatically.';
@@ -618,6 +657,31 @@ export default function App() {
   const closedCount = itinerary.counts.closed;
   const cautionCount = itinerary.counts.caution;
   const goCount = itinerary.counts.go;
+
+  // v3.3.1 `Fix all` only appears when something can be repaired safely:
+  // a schedule conflict (overlap / tight transfer) or a non-uncertain stop conflict
+  // that has a verified place / time alternative. A stop that can only move to another
+  // day (or whose hours are unpublished) stays honest and is never touched.
+  const fixableStopIds = new Set<string>();
+  for (const conflict of itinerary.conflicts) {
+    if (conflict.kind !== 'stop' || conflict.uncertain) continue;
+    const stopResult = itinerary.results.find((item) => item.stop.id === conflict.stopId);
+    if (
+      stopResult?.recommendation.suggestions.some(
+        (suggestion) => suggestion.kind === 'place' || suggestion.kind === 'time',
+      )
+    ) {
+      fixableStopIds.add(conflict.stopId);
+    }
+  }
+  const canFixAll =
+    fixableStopIds.size > 0 || itinerary.overlaps.length > 0 || itinerary.transferConflicts.length > 0;
+  const dayMoveOnlyCount = itinerary.results.filter(
+    (item) =>
+      item.check.verdict !== 'GO' &&
+      item.recommendation.suggestions.length > 0 &&
+      item.recommendation.suggestions.every((suggestion) => suggestion.kind === 'day'),
+  ).length;
 
   return (
     <div className="app" id="top">
@@ -684,88 +748,93 @@ export default function App() {
               Free · No login · No ads · {PLACES.length} verified Seoul places · Official source on every
               verdict
             </p>
+          </div>
+
+          <div className="hero-input">
+            <Composer
+              date={date}
+              dateLabel={formatDateLong(date)}
+              prevDateLabel={formatMonthDayWithWeekday(prevDate)}
+              onDateChange={handleDateChange}
+              holidayToday={holidayToday ?? null}
+              holidayPrev={holidayPrev ?? null}
+              simulatePrevHoliday={simulatePrevHoliday}
+              onHolidayToggle={handleHolidayToggle}
+              holidayCovered={holidayCovered}
+              onClearDay={clearDay}
+              cityId={cityId}
+              onCityChange={setCityId}
+              onUsePasted={handleUsePasted}
+              onLoadPreset={loadPreset}
+              onAddPlace={addPlace}
+              usedPlaceIds={usedPlaceIds}
+              activePreset={demoKind}
+            />
             <p className="hero-hint" data-testid="demo-hint">
               {heroHint}
             </p>
           </div>
-
-          <Composer
-            cityId={cityId}
-            onCityChange={setCityId}
-            onUsePasted={handleUsePasted}
-            onLoadPreset={loadPreset}
-            activePreset={demoKind}
-          />
         </section>
 
-        <section className="daybar-wrap" aria-label="Visit date">
-          <div className="container daybar">
-            <div className="daybar-main">
-              <label htmlFor="visit-date" className="daybar-label">
-                Visit date
-              </label>
-              <input
-                id="visit-date"
-                type="date"
-                value={date}
-                onChange={(event) => handleDateChange(event.target.value)}
-              />
-              <span className="date-long" data-testid="date-label">
-                {formatDateLong(date)}
-              </span>
-              <span className="daybar-tz">Asia/Seoul local time</span>
-              {holidayToday ? (
-                <span className="chip chip-holiday" data-testid="holiday-chip">
-                  Public holiday: {holidayToday.name} ({holidayToday.koreanName})
-                </span>
-              ) : null}
-              {holidayPrev ? (
-                <span className="chip chip-holiday" data-testid="prev-holiday-chip">
-                  Day before is a holiday: {holidayPrev.koreanName} ({formatMonthDayWithWeekday(prevDate)}) —
-                  closure shift applies
-                </span>
-              ) : null}
-              {simulatePrevHoliday ? (
-                <span className="chip chip-holiday" data-testid="simulated-holiday-chip">
-                  Simulated holiday: {formatMonthDayWithWeekday(prevDate)}
-                </span>
-              ) : null}
-              {!holidayCovered ? (
-                <span className="chip chip-warn" data-testid="holiday-coverage-chip">
-                  Holiday data: 2027 only
-                </span>
-              ) : null}
-            </div>
-            <div className="daybar-tools">
-              <details className="more-options">
-                <summary>More options</summary>
-                <div className="more-panel">
-                  <label className="switch switch-inline" htmlFor="holiday-toggle">
-                    <input
-                      id="holiday-toggle"
-                      type="checkbox"
-                      checked={simulatePrevHoliday}
-                      onChange={(event) => handleHolidayToggle(event.target.checked)}
-                    />
-                    <span className="switch-track" aria-hidden="true">
-                      <span className="switch-thumb" />
-                    </span>
-                    <span className="switch-label">Simulate: the day before is a public holiday</span>
-                  </label>
-                  <p className="more-note">
-                    Test option only: pretends the previous day is a public holiday to show the closure shift
-                    rule. It is not a real holiday.
-                  </p>
+        <section className="check-band" id="your-day" aria-label="Verdict and your day">
+          {stopCount > 0 ? (
+            <div className="summary-bar-wrap">
+              <div className="container">
+                <div className="summary-bar" data-testid="summary-bar">
+                  <div className="summary-pills" role="group" aria-label="Result counts" tabIndex={0}>
+                    {closedCount > 0 ? (
+                      <span className="sum-pill sum-closed" data-testid="bar-closed">
+                        <span aria-hidden="true">🔴</span> {closedCount} closed
+                      </span>
+                    ) : null}
+                    {cautionCount > 0 ? (
+                      <span className="sum-pill sum-caution" data-testid="bar-caution">
+                        <span aria-hidden="true">🟡</span> {cautionCount} check first
+                      </span>
+                    ) : null}
+                    {itinerary.overlaps.length > 0 ? (
+                      <span className="sum-pill sum-closed" data-testid="bar-overlap">
+                        <span aria-hidden="true">⇄</span> {itinerary.overlaps.length} overlap
+                        {itinerary.overlaps.length === 1 ? '' : 's'}
+                      </span>
+                    ) : null}
+                    {itinerary.transferConflicts.length > 0 ? (
+                      <span className="sum-pill sum-caution" data-testid="bar-transfer">
+                        <span aria-hidden="true">→</span> {itinerary.transferConflicts.length} tight
+                        transfer{itinerary.transferConflicts.length === 1 ? '' : 's'}
+                      </span>
+                    ) : null}
+                    {goCount > 0 ? (
+                      <span className="sum-pill sum-go" data-testid="bar-go">
+                        <span aria-hidden="true">🟢</span> {goCount} open
+                      </span>
+                    ) : null}
+                    {remainingCount === 0 ? (
+                      <span className="sum-pill sum-go" data-testid="bar-clear">
+                        <span aria-hidden="true">✓</span> All clear
+                      </span>
+                    ) : null}
+                    {!canFixAll && dayMoveOnlyCount > 0 ? (
+                      <span className="sum-pill sum-caution" data-testid="bar-daymove">
+                        <span aria-hidden="true">↪</span> {dayMoveOnlyCount} day move
+                        {dayMoveOnlyCount === 1 ? '' : 's'} only
+                      </span>
+                    ) : null}
+                  </div>
+                  {remainingCount > 0 && canFixAll ? (
+                    <button
+                      type="button"
+                      className="btn btn-swap summary-fix-all"
+                      data-testid="fix-all"
+                      onClick={handleFixAll}
+                    >
+                      <BoltIcon /> Fix all
+                    </button>
+                  ) : null}
                 </div>
-              </details>
-              <button type="button" className="text-link danger-link" onClick={clearDay}>
-                Clear day
-              </button>
+              </div>
             </div>
-          </div>
-        </section>
-
-        <section className="check-band" aria-label="Verdict and your day">
+          ) : null}
           <div className="container verdict-grid">
             <div className="verdict-col">
               <div className="verdict-card" data-testid="summary" aria-live="polite">
@@ -810,20 +879,27 @@ export default function App() {
                 </p>
 
                 {failedBackup ? (
-                  <div className="aha" role="status" aria-live="polite" data-testid="aha-banner">
-                    <p className="aha-kicker">Backup plan check</p>
-                    <p className="aha-title">{BACKUP_FAILURE_MESSAGE}</p>
-                    <p className="aha-body">
-                      <strong>{failedBackup.rejectedName}</strong> would normally work as a backup — but it is
-                      caught by the same rule: {failedBackup.rejectedReason}
-                    </p>
-                    <p className="aha-sub">{RECHECK_MESSAGE}</p>
-                  </div>
+                  <details className="aha aha-compact" data-testid="aha-banner">
+                    <summary className="aha-summary">
+                      <span className="aha-kicker">Backup plan check</span>
+                      <span className="aha-title">{BACKUP_FAILURE_MESSAGE}</span>
+                      <span className="aha-toggle" aria-hidden="true" />
+                    </summary>
+                    <div className="aha-body">
+                      <p>
+                        <strong>{failedBackup.rejectedName}</strong> would normally work as a backup — but it is
+                        caught by the same rule: {failedBackup.rejectedReason}
+                      </p>
+                      <p className="aha-sub">{RECHECK_MESSAGE}</p>
+                    </div>
+                  </details>
                 ) : null}
 
                 {itinerary.dataWarnings.length > 0 ? (
-                  <div className="data-notes" data-testid="data-notes">
-                    <p className="data-notes-title">Data notes to verify ({itinerary.dataWarnings.length})</p>
+                  <details className="data-notes data-notes-compact" data-testid="data-notes">
+                    <summary className="data-notes-title">
+                      Data notes to verify ({itinerary.dataWarnings.length})
+                    </summary>
                     <ul>
                       {itinerary.dataWarnings.map((warning) => (
                         <li key={warning.id}>
@@ -831,7 +907,7 @@ export default function App() {
                         </li>
                       ))}
                     </ul>
-                  </div>
+                  </details>
                 ) : null}
 
                 {cleanDay ? (

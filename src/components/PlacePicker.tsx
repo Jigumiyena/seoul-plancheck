@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Place } from '../engine/types';
 import { PLACES } from '../data/places';
+import { placeMatchesQuery } from '../data/placeSearch';
 import { formatDateShort } from '../engine/time';
 
 interface PlacePickerProps {
@@ -10,19 +11,13 @@ interface PlacePickerProps {
 
 export function PlacePicker({ usedPlaceIds, onAdd }: PlacePickerProps) {
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(true);
+  // v3.3: the 27-place list starts collapsed so the first screen is not a wall of places.
+  const [open, setOpen] = useState(false);
 
   const available = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return PLACES.filter((place) => !usedPlaceIds.includes(place.id)).filter((place) => {
-      if (!q) return true;
-      return (
-        place.name.toLowerCase().includes(q) ||
-        place.koreanName.includes(q) ||
-        place.area.toLowerCase().includes(q) ||
-        place.category.toLowerCase().includes(q)
-      );
-    });
+    return PLACES.filter((place) => !usedPlaceIds.includes(place.id)).filter((place) =>
+      placeMatchesQuery(place, query),
+    );
   }, [query, usedPlaceIds]);
 
   const allUsed = usedPlaceIds.length >= PLACES.length;

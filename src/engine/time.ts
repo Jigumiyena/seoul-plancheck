@@ -117,6 +117,28 @@ export function formatMonthDayWithWeekday(date: string): string {
   return `${weekdayName(weekdayOf(date), 'short')}, ${MONTH_SHORT[m - 1]} ${d}`;
 }
 
+/**
+ * Unambiguous date readout: "2027-03-02 (Tue)".
+ * Spells the year first so 03/02 can never be read as 3 February vs March 2.
+ */
+export function formatDateISO(date: string): string {
+  const { y, m, d } = parseDateParts(date);
+  return `${y}-${pad2(m)}-${pad2(d)} (${weekdayName(weekdayOf(date), 'short')})`;
+}
+
+export interface QuickDates {
+  today: string;
+  tomorrow: string;
+  /** The coming Saturday, today included (Asia/Seoul calendar). */
+  thisSat: string;
+}
+
+/** Today / tomorrow / this Saturday as Asia/Seoul calendar dates (never the device timezone). */
+export function quickDatesInSeoul(now: Date = new Date()): QuickDates {
+  const today = todayInSeoul(now);
+  return { today, tomorrow: addDays(today, 1), thisSat: nextWeekday(today, 6, true) };
+}
+
 /** "HH:MM" -> minutes since midnight. */
 export function toMinutes(hhmm: string): number {
   const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());

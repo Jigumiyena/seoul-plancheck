@@ -18,15 +18,15 @@ afterEach(() => {
 });
 
 describe('Seoul PlanCheck v2 UI', () => {
-  it('starts user-first: product headline, three quiet example links and the failing day ready to demo', () => {
+  it('starts user-first: product headline, four starter example chips (incl. Winter Tuesday) and the failing day ready to demo', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Will your Seoul day actually work?');
     expect(document.body).toHaveTextContent('Check it. Fix it. Keep your Seoul day.');
     expect(document.body).not.toHaveTextContent('AWS Amplify Your Ideas · #commercial-potential');
     expect(document.body).not.toHaveTextContent('Five things a map app does not do');
-    expect(screen.getByTestId('holiday-demo')).toHaveTextContent('See a failing day →');
+    expect(screen.getByTestId('tuesday-demo')).toHaveTextContent('Winter Tuesday · Jan 5');
+    expect(screen.getByTestId('holiday-demo')).toHaveTextContent('Holiday trap · Mar 2');
     expect(screen.getByTestId('sample-demo')).toHaveTextContent('Clean Wednesday');
-    expect(screen.getByTestId('tuesday-demo')).toHaveTextContent('Normal Tuesday');
     expect(screen.getByTestId('concierge-demo')).toHaveTextContent('Hotel guest');
     expect(screen.getByTestId('fix-my-day')).toHaveTextContent('Fix my day');
     expect(document.querySelector('.trust-strip')).toHaveTextContent(
@@ -53,9 +53,19 @@ describe('Seoul PlanCheck v2 UI', () => {
     // No 0-fix stats block before any fix is applied, and a quiet source badge.
     expect(screen.queryByTestId('fix-stats')).not.toBeInTheDocument();
     expect(screen.getByTestId('source-badge')).toHaveTextContent('Source:');
-    // Conflicts open by default; clean stops stay collapsed to one line.
-    expect(screen.getByTestId('stop-holiday-1').querySelector('details')).toHaveAttribute('open');
+    // v3.3: every stop starts collapsed as one scannable line (traffic light + time + name + reason).
+    // A conflicting stop carries one prominent quick Swap button; a clean stop does not.
+    expect(screen.getByTestId('stop-holiday-1').querySelector('details')).not.toHaveAttribute('open');
     expect(screen.getByTestId('stop-holiday-2').querySelector('details')).not.toHaveAttribute('open');
+    expect(screen.getByTestId('stop-holiday-1')).toHaveTextContent('🔴 Closed');
+    expect(screen.getByTestId('stop-holiday-1')).toHaveTextContent('Closed on Tuesdays');
+    expect(screen.getByTestId('quick-swap-holiday-1')).toHaveTextContent('Swap');
+    expect(screen.getByTestId('stop-holiday-2')).toHaveTextContent('🟢 Open');
+    expect(screen.queryByTestId('quick-swap-holiday-2')).not.toBeInTheDocument();
+    // The backup-plan alert is a compact <details> (collapsed, one-line summary).
+    expect(screen.getByTestId('aha-banner').tagName.toLowerCase()).toBe('details');
+    expect(screen.getByTestId('aha-banner')).not.toHaveAttribute('open');
+    expect(screen.getByTestId('aha-banner')).toHaveTextContent('Deoksugung Palace');
   });
 
   it('Clean Wednesday (Jan 6, 2027): 4 look good, no zero chips, no empty Fix my day, and a one-line route to the failing day', async () => {
@@ -226,8 +236,9 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('stop-concierge-1')).toHaveAttribute('data-verdict', 'GO');
     expect(screen.getByTestId('stop-concierge-3')).toHaveTextContent('Namsan Cable Car');
     expect(screen.getByTestId('stop-concierge-3')).toHaveAttribute('data-verdict', 'GO');
-    // The locked 4:00 PM stop is untouched.
-    expect(screen.getByTestId('stop-concierge-4')).toHaveTextContent('Namsangol Hanok Village & Traditional Garden');
+    // The locked 4:00 PM stop is untouched (v3.3.1 splits the long name onto two lines).
+    expect(screen.getByTestId('stop-concierge-4')).toHaveTextContent('Namsangol Hanok Village');
+    expect(screen.getByTestId('stop-concierge-4')).toHaveTextContent('Traditional Garden');
     expect(screen.getByLabelText('Arrival time at Namsangol Hanok Village & Traditional Garden')).toHaveValue('16:00');
     expect(screen.getByTestId('lock-time-concierge-4')).toHaveAttribute('aria-pressed', 'true');
 
@@ -343,6 +354,8 @@ describe('Seoul PlanCheck v2 UI', () => {
       target: { value: '2027-01-06' },
     });
 
+    // v3.3: the verified-place picker starts collapsed to keep the page calm.
+    await user.click(screen.getByRole('button', { name: /Show list/ }));
     await user.click(screen.getByRole('button', { name: 'Add Gyeongbokgung Palace' }));
     expect(screen.getByTestId('summary-line')).toHaveTextContent('Your stop fits the published hours.');
     expect(screen.getByLabelText('Arrival time at Gyeongbokgung Palace')).toHaveValue('10:00');
@@ -444,6 +457,7 @@ describe('Seoul PlanCheck v2 UI', () => {
     fireEvent.change(document.getElementById('visit-date') as HTMLInputElement, {
       target: { value: '2027-02-01' },
     });
+    await user.click(screen.getByRole('button', { name: /Show list/ }));
     await user.click(screen.getByRole('button', { name: 'Add Lotte World Tower Seoul Sky' }));
     // 10:00 on an unpublished date → Check first (never a hard Looks good).
     expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
@@ -454,9 +468,8 @@ describe('Seoul PlanCheck v2 UI', () => {
     fireEvent.change(screen.getByLabelText('Arrival time at Lotte World Tower Seoul Sky'), {
       target: { value: '20:15' },
     });
-    fireEvent.change(screen.getByLabelText('Duration at Lotte World Tower Seoul Sky'), {
-      target: { value: '60' },
-    });
+    const stayButtons = within(screen.getByLabelText('Duration at Lotte World Tower Seoul Sky'));
+    await user.click(stayButtons.getByRole('button', { name: '60 min' }));
     expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
     expect(screen.getByTestId('stop-stop-1')).toHaveTextContent('Possible late arrival');
     const summary = screen.getByTestId('summary');
