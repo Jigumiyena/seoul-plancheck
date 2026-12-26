@@ -32,7 +32,9 @@ describe('Korea PlanCheck v3.2 UI — composer, city, theme, hotel kit, about', 
   it('pasting a day reports matched / not covered honestly and loads only the matched stops in one click', async () => {
     const user = userEvent.setup();
     render(<App />);
-    expect(screen.getByTestId('check-my-day')).toBeDisabled();
+    // v3.4: the paste box lives inside the editor, opened from the Stops cell.
+    await user.click(screen.getByTestId('stops-cell'));
+    expect(screen.getByTestId('check-my-day-editor')).toBeEnabled();
 
     fireEvent.change(screen.getByTestId('paste-input'), {
       target: {
@@ -50,9 +52,9 @@ describe('Korea PlanCheck v3.2 UI — composer, city, theme, hotel kit, about', 
     expect(match).toHaveTextContent('1 not covered');
     expect(screen.getByTestId('not-covered')).toHaveTextContent('Gangnam cafe stop');
     expect(screen.getByTestId('not-covered')).toHaveTextContent('not checked');
-    expect(screen.getByTestId('check-my-day')).toBeEnabled();
+    expect(screen.getByTestId('check-my-day-editor')).toBeEnabled();
 
-    await user.click(screen.getByTestId('check-my-day'));
+    await user.click(screen.getByTestId('check-my-day-editor'));
 
     expect(screen.getByTestId('day-notice')).toHaveTextContent('Loaded 3 matched stops from your paste');
     expect(screen.getByTestId('day-notice')).toHaveTextContent('1 line not covered');
@@ -66,14 +68,20 @@ describe('Korea PlanCheck v3.2 UI — composer, city, theme, hotel kit, about', 
     expect(screen.getByTestId('summary')).toHaveTextContent("1 can't visit");
   });
 
-  it('a paste with zero matches cannot be loaded and is called out as "not covered"', () => {
+  it('a paste with zero matches cannot be loaded and is called out as "not covered"', async () => {
+    const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('stops-cell'));
     fireEvent.change(screen.getByTestId('paste-input'), {
       target: { value: '10:00 Gangnam skincare clinic\n11:00 Nami Island day trip' },
     });
     expect(screen.getByTestId('match-summary')).toHaveTextContent('0 of 2 matched');
     expect(screen.getByTestId('match-summary')).toHaveTextContent('2 not covered');
-    expect(screen.getByTestId('check-my-day')).toBeDisabled();
+    expect(screen.getByTestId('check-my-day-editor')).toBeDisabled();
+    // Neither CTA loads a zero-match paste: the example day stays as it is.
+    await user.click(screen.getByTestId('check-my-day'));
+    expect(screen.getByTestId('stop-holiday-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('stop-paste-1')).not.toBeInTheDocument();
   });
 
   it('theme toggle switches light ↔ dark, stores the choice and updates the button label', async () => {
@@ -156,21 +164,21 @@ describe('Korea PlanCheck v3.2 UI — composer, city, theme, hotel kit, about', 
     expect(about).toHaveTextContent('never sent to a server');
   });
 
-  it('header carries the Korea PlanCheck brand, the four anchor links and the theme toggle', () => {
+  it('header carries only the Korea PlanCheck wordmark and the More menu (theme toggle + four anchor links)', () => {
     render(<App />);
     const header = document.querySelector('.site-header') as HTMLElement;
     expect(header).toHaveTextContent('Korea PlanCheck');
-    expect(header).toHaveTextContent('Seoul Live');
+    expect(header).not.toHaveTextContent('Seoul Live');
     expect(header).not.toHaveTextContent('Check it. Fix it. Keep your Seoul day.');
-    const main = within(header).getAllByRole('navigation', { name: 'Main' })[0];
-    const links = within(main).getAllByRole('link');
+    const menu = within(header).getByTestId('more-menu');
+    const links = [...menu.querySelectorAll('.more-nav a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '#check',
       '#for-hotels',
       '#how-it-works',
       '#about',
+      '#share',
     ]);
-    expect(within(header).getByTestId('theme-toggle')).toBeInTheDocument();
+    expect(within(menu).getByTestId('theme-toggle')).toBeInTheDocument();
     expect(screen.getByTestId('b2b-section')).toHaveAttribute('id', 'for-hotels');
     expect(document.getElementById('how-it-works')).toBeInTheDocument();
     expect(document.getElementById('about')).toBeInTheDocument();

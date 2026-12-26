@@ -18,20 +18,24 @@ afterEach(() => {
 });
 
 describe('Seoul PlanCheck v2 UI', () => {
-  it('starts user-first: product headline, four starter example chips (incl. Winter Tuesday) and the failing day ready to demo', () => {
+  it('starts user-first: v3.4 headline, the 3-cell row, the one black CTA and the real proof card', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Will your Seoul day actually work?');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Is your Seoul day open?');
     expect(document.body).toHaveTextContent('Check it. Fix it. Keep your Seoul day.');
     expect(document.body).not.toHaveTextContent('AWS Amplify Your Ideas · #commercial-potential');
     expect(document.body).not.toHaveTextContent('Five things a map app does not do');
+    expect(screen.getByTestId('day-trio')).toHaveTextContent('Tue, Mar 2');
+    expect(screen.getByTestId('day-trio')).toHaveTextContent('5');
+    expect(screen.getByTestId('day-trio')).toHaveTextContent('2 closed');
+    expect(screen.getByTestId('check-my-day')).toHaveTextContent('Check my day');
+    expect(screen.getByTestId('evidence-card')).toHaveTextContent('Gyeongbokgung Palace');
+    // the four examples + Fix my day still exist — inside the editor / result band
     expect(screen.getByTestId('tuesday-demo')).toHaveTextContent('Winter Tuesday · Jan 5');
     expect(screen.getByTestId('holiday-demo')).toHaveTextContent('Holiday trap · Mar 2');
     expect(screen.getByTestId('sample-demo')).toHaveTextContent('Clean Wednesday');
     expect(screen.getByTestId('concierge-demo')).toHaveTextContent('Hotel guest');
     expect(screen.getByTestId('fix-my-day')).toHaveTextContent('Fix my day');
-    expect(document.querySelector('.trust-strip')).toHaveTextContent(
-      'Free · No login · No ads · 32 verified Seoul places · Official source on every verdict',
-    );
+    expect(document.querySelector('.v34-micro')).toHaveTextContent('Free · No sign-up · Opens right away');
   });
 
   it('v3.2 opens on the real failing day (Tue, Mar 2, 2027, the day after 삼일절) so the aha is on the first screen', () => {
@@ -344,6 +348,8 @@ describe('Seoul PlanCheck v2 UI', () => {
   it('clearing the day shows an empty state and lets you add a verified place', async () => {
     const user = userEvent.setup();
     render(<App />);
+    // v3.4: Clear day + the place list live inside the editor (Stops cell)
+    await user.click(screen.getByTestId('stops-cell'));
 
     await user.click(screen.getByRole('button', { name: 'Clear day' }));
     expect(screen.getByTestId('summary-line')).toHaveTextContent(
@@ -421,12 +427,13 @@ describe('Seoul PlanCheck v2 UI', () => {
     );
   });
 
-  it('P1-03 / v3.2 hero copy: paste-first promise — never "impossible transfers"', () => {
+  it('v3.4 hero copy: one short question + one short line — never "impossible transfers"', () => {
     render(<App />);
-    const lede = document.querySelector('.hero .lede');
-    expect(lede).toHaveTextContent(
-      'Paste the day you already planned. We check official hours, holidays and transfer gaps — and fix it without moving your locked bookings.',
-    );
+    const hero = document.getElementById('check') as HTMLElement;
+    expect(hero.querySelector('h1')).toHaveTextContent('Is your Seoul day open?');
+    expect(hero.querySelector('.v34-micro')).toHaveTextContent('Free · No sign-up · Opens right away');
+    expect(hero.querySelector('.lede')).toBeNull();
+    expect(hero.querySelector('.trust-strip')).toBeNull();
     expect(document.body).not.toHaveTextContent('impossible transfers');
   });
 
@@ -453,12 +460,15 @@ describe('Seoul PlanCheck v2 UI', () => {
   it('P0-01: Seoul Sky on 2027-02-01 is Check first / Possible late arrival — Fix my day only suggests, never auto-moves', async () => {
     const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('stops-cell'));
     await user.click(screen.getByRole('button', { name: 'Clear day' }));
     fireEvent.change(document.getElementById('visit-date') as HTMLInputElement, {
       target: { value: '2027-02-01' },
     });
     await user.click(screen.getByRole('button', { name: /Show list/ }));
     await user.click(screen.getByRole('button', { name: 'Add Lotte World Tower Seoul Sky' }));
+    // v3.4: press the main CTA to reveal the result band for the edited day
+    await user.click(screen.getByTestId('check-my-day'));
     // 10:00 on an unpublished date → Check first (never a hard Looks good).
     expect(screen.getByTestId('stop-stop-1')).toHaveAttribute('data-verdict', 'CAUTION');
     expect(screen.getByTestId('stop-stop-1')).toHaveTextContent('Check first');
@@ -494,8 +504,10 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(screen.getByTestId('fix-summary-fix-1')).toHaveTextContent('1 unresolved');
   });
 
-  it('every stop carries a receipt with a source link, verified date and caveat', () => {
+  it('every stop carries a receipt with a source link, verified date and caveat', async () => {
+    const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('check-my-day'));
     const receipt = screen.getByTestId('receipt-gyeongbokgung');
     expect(receipt).toHaveTextContent('VERIFIED DETAILS');
     expect(receipt).toHaveTextContent('VERIFIED ON');
@@ -505,8 +517,10 @@ describe('Seoul PlanCheck v2 UI', () => {
     expect(link).toHaveAttribute('href', expect.stringContaining('royal.khs.go.kr'));
   });
 
-  it('map links use neutral visible text (Open map ↗) and never show a third-party map brand', () => {
+  it('map links use neutral visible text (Open map ↗) and never show a third-party map brand', async () => {
+    const user = userEvent.setup();
     render(<App />);
+    await user.click(screen.getByTestId('check-my-day'));
     const links = screen.getAllByRole('link', { name: /Open map for Gyeongbokgung Palace/i });
     expect(links.length).toBeGreaterThanOrEqual(1);
     for (const link of links) {

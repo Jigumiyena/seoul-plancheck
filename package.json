@@ -1,8 +1,8 @@
 {
   "name": "seoul-plancheck",
   "private": true,
-  "version": "3.3.1",
-  "description": "Korea PlanCheck (Seoul Live) — paste your Seoul day and check it against official hours, 2027 Korean holidays, overlap and transfer buffers, then fix it in one click. 32 verified Seoul places, real 2027 holidays, zero-DB share links, a 55-itinerary public evaluation, a front-desk guest kit for hotels, light/dark themes and verified buffers for 22 high-risk transfer pairs.",
+  "version": "3.4.0",
+  "description": "Korea PlanCheck (Seoul Live) v3.4 — an ultra-simple first screen (Date · Stops · Check, one black CTA, one real check card). Paste your Seoul day and check it against official hours, 2027 Korean holidays, overlap and transfer buffers, then fix it in one click. 32 verified Seoul places, real 2027 holidays, zero-DB #plan= share links, a 55-itinerary public evaluation, a front-desk guest kit for hotels, light/dark themes and verified buffers for 22 high-risk transfer pairs.",
   "license": "MIT",
   "type": "module",
   "scripts": {

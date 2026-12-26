@@ -213,6 +213,40 @@ every P0/P1 defect and adds the top product upgrades:
    **216 automated tests** (206 v3.3-suite + 10 new v3.3.1 helper/UI), `verify:dist` 21/21, axe-core
    0 violations at 390×844 light/dark and 1440 desktop. **Live at <https://seoul-plancheck.amplify.app> — deployed Dec 25, 2026 (deployment `8w8qt3h4xp`; GitHub `5f1d1cd`).**
 
+## What v3.4 changes — the ultra-simple first fold (**local draft only, NOT deployed**)
+
+Reference: the `@nova_branding2016` slide 3 pattern (3 info cells in one row → one deep-black
+full-width CTA → one short line → one real proof card). The old first screen was not patched — it was
+rebuilt from scratch.
+
+| Above the fold (390×844) | What it is |
+|---|---|
+| **Headline + 3-cell row** | `Is your Seoul day open?` · **Date** (tap → native picker) · **Stops** (tap → day editor) · **Check** (live: `2 closed` / `All clear`) |
+| **Black CTA + one line** | `Check my day` (`#111`, 54 px, full width) · `Free · No sign-up · Opens right away` |
+| **One real check** | `See a real check` → `Gyeongbokgung Palace · Tue, Mar 2 → CLOSED — Closed on Tuesdays. Its usual backup, Deoksugung Palace, is closed too — Monday's closure moved to Tuesday.` · `Try this day →` (computed from the rule engine — no fake reviews) |
+
+- **Removed from the first fold**: the 3-step composer (paste box, quick-add, example chips, date chips,
+  holiday chips, city selector, Simulate switch, Clear day), the lede + trust strip badges, the site
+  nav, the footer. The result band stays hidden until the first `Check my day` (a `#plan=` link opens
+  it directly); everything else (share, hotels, how it works, evaluation, about) sits in one closed
+  `More about this tool` block opened from the header **More** menu.
+- **Day editor** — the `Stops` cell opens it: date ISO readout + Today/Tomorrow/This Sat chips, holiday
+  chips, paste box, bilingual quick-add, four example days, `Check my day`, `More options` (city +
+  Simulate) and `Clear day`. Loading an example or checking a paste closes it and lands on the result.
+- **GPT 79 P1-3 `#plan=` pre-fill** — the existing zero-DB link now opens straight on the re-checked
+  result (`Shared itinerary loaded and re-checked with the current rules for …`).
+- **GPT 79 P1-4 conditional booking card** — at most ONE offer, only when the whole day passes with no
+  closed / check-first stop, overlap, tight transfer or data note: **Discover Seoul Pass** (or a **DMZ
+  Tour** when the day includes a DMZ stop). Any problem hides the card. It always carries
+  `I may earn a commission if you book through this link.` In this local draft the link is a **test
+  placeholder** (`https://example.com/…?mode=test`, `data-offer-mode="test"`) — replace it with the
+  verified partner product and get Minwoo's approval before any deploy. Footer / About / How-it-works
+  were reworded so the old "no affiliate links" promise no longer contradicts the card.
+- **Checks** — `npm test` 216/216 (166 engine + eval + 50 UI incl. 18 new v3.4 UI), `npm run eval` 55/55,
+  `oxlint` 0, `npm run build` + `verify:dist` 21/21, Playwright 390×844: console errors 0, axe-core 0
+  violations (first fold · editor open · clean result + booking card · `#plan=` preloaded), no horizontal
+  overflow. Screenshots: `downloads/plancheck_v34_local_top.png` · `…_result.png` · `…_preloaded.png`.
+
 ## Measured evaluation (55 hand-verified itineraries)
 
 Run `npm run eval` (also shown live in the app's Evaluation panel, computed at runtime):
@@ -347,7 +381,7 @@ No API keys, no `.env`, no backend. Needs **Node.js 22+** (built and tested with
 ```bash
 npm install
 npm run dev        # local dev server (Vite)
-npm test           # Vitest: 216 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 3 eval + 22 UI + 21 v3.2 engine + 9 v3.2 UI + 8 v3.3 UI + 10 v3.3.1 UI)
+npm test           # Vitest: 216 tests (66 engine + 22 v2 + 21 v3 + 22 v3.1 + 11 Fix my day + 21 v3.2 engine + 3 eval + 22 App UI + 10 v3.2 UI + 18 v3.4 UI)
 npm run eval       # 55-itinerary benchmark (prints the measured Baseline vs Current engine table)
 npm run build      # tsc -b && vite build → dist/
 npm run preview    # preview the production build

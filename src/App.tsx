@@ -4,10 +4,11 @@ import { BACKUP_FAILURE_MESSAGE, RECHECK_MESSAGE, checkItinerary } from './engin
 import { checkStop } from './engine/checkPlace';
 import { fixMyDay } from './engine/fixMyDay';
 import { buildShareUrl, parsePlanFromHash } from './engine/sharePlan';
-import { toItineraryStops } from './engine/pasteItinerary';
+import { toItineraryStops, parsePasteItinerary } from './engine/pasteItinerary';
 import type { PasteParseResult } from './engine/pasteItinerary';
 import {
   addDays,
+  formatDateISO,
   formatDateLong,
   formatDateShort,
   formatMonthDayWithWeekday,
@@ -35,6 +36,10 @@ import {
   isHolidayDataCovered,
 } from './data/holidays2027';
 import { Timeline } from './components/Timeline';
+import { DayTrio } from './components/DayTrio';
+import type { TrioCheckTone } from './components/DayTrio';
+import { EvidenceCard } from './components/EvidenceCard';
+import { BookingCard } from './components/BookingCard';
 import { BeforeAfter } from './components/BeforeAfter';
 import { PlacePicker } from './components/PlacePicker';
 import { HowItWorks } from './components/HowItWorks';
@@ -53,6 +58,7 @@ import {
 import type { Theme } from './theme';
 import type { FixChange, FixChangeStatus, FixRecord } from './uiTypes';
 import './App.css';
+import './v34.css';
 
 const REPO_URL = 'https://github.com/Jigumiyena/seoul-plancheck';
 const YOUTUBE_GUIDE_URL = 'https://www.youtube.com/watch?v=2NelyIpkc4c';
@@ -169,17 +175,24 @@ export default function App() {
   const [fixNotice, setFixNotice] = useState<string | null>(null);
   const [cityId, setCityId] = useState<CityId>(DEFAULT_CITY_ID);
   const [theme, setTheme] = useState<Theme>(() => resolveInitialTheme());
+  // v3.4: the day editor stays closed on arrival — the first fold is only 3 blocks.
+  const [editorOpen, setEditorOpen] = useState(false);
+  // v3.4: the result band appears after "Check my day" (or straight away for a #plan= link).
+  const [checked, setChecked] = useState(Boolean(initialShared));
+  const [pasteText, setPasteText] = useState('');
+  const pasteResult = useMemo(() => parsePasteItinerary(pasteText), [pasteText]);
+  // v3.4: share / hotels / evaluation / how / about live in one closed "More" block.
+  const [toolsOpen, setToolsOpen] = useState(false);
   const nextStopId = useRef(1);
   const nextFixId = useRef(1);
-  // v3.3.1: scroll to the result AFTER React has painted the new day, so the
-  // smooth glide lands exactly on #your-day (no layout-shift miss).
-  const pendingScroll = useRef<string | null>(null);
+  // v3.4: a #plan= link lands straight on the result; every other jump scrolls AFTER React paints.
+  const pendingScroll = useRef<string | null>(initialShared ? 'your-day' : null);
   useEffect(() => {
     if (!pendingScroll.current) return;
     const target = pendingScroll.current;
     pendingScroll.current = null;
     scrollToId(target);
-  }, [stops, date]);
+  }, [stops, date, editorOpen, toolsOpen, checked]);
 
   // ---- Theme: follows prefers-color-scheme until the visitor toggles ----
   useEffect(() => {
@@ -280,7 +293,10 @@ export default function App() {
   }
   function loadConciergeDemo(options?: { scroll?: boolean }) {
     resetForLoad(CONCIERGE_DEMO_DATE, CONCIERGE_DEMO_STOPS, 'concierge');
-    if (options?.scroll) scrollToId('day');
+    if (options?.scroll) {
+      setChecked(true);
+      pendingScroll.current = 'day';
+    }
   }
   function loadSample() {
     resetForLoad(SAMPLE_DATE, SAMPLE_STOPS, 'sample');
@@ -290,6 +306,60 @@ export default function App() {
     else if (kind === 'tuesday') loadTuesdayDemo();
     else if (kind === 'concierge') loadConciergeDemo();
     else loadSample();
+    // v3.4: picking an example closes the editor and lands on the result.
+    setEditorOpen(false);
+    setChecked(true);
+    pendingScroll.current = 'your-day';
+  }
+
+  /** v3.4: the "Stops" cell of the first-fold row opens the day editor. */
+  function openEditor() {
+    if (editorOpen) {
+      scrollToId('edit-day');
+      return;
+    }
+    setEditorOpen(true);
+    pendingScroll.current = 'edit-day';
+  }
+
+  function closeEditor() {
+    setEditorOpen(false);
+  }
+
+  /**
+   * v3.4 main CTA "Check my day" (first fold) and the editor's copy of it:
+   *  - a paste with at least one matched stop → load it on the current date and show the result
+   *  - otherwise → glide to the result of the day that is already loaded
+   */
+  function handleCheckMyDay() {
+    if (pasteResult.matchedCount > 0) {
+      handleUsePasted(pasteResult);
+      setPasteText('');
+      setEditorOpen(false);
+      return;
+    }
+    if (checked) {
+      if (editorOpen) setEditorOpen(false);
+      scrollToId('your-day');
+      return;
+    }
+    setEditorOpen(false);
+    setChecked(true);
+    pendingScroll.current = 'your-day';
+  }
+
+  /** v3.4 evidence card: load the real example day the card was computed from. */
+  function handleEvidenceTry() {
+    resetForLoad(HOLIDAY_DEMO_DATE, HOLIDAY_DEMO_STOPS, 'holiday');
+    setEditorOpen(false);
+    setChecked(true);
+    pendingScroll.current = 'your-day';
+  }
+
+  /** v3.4 header "More" menu: open the collapsed info block, then scroll to a section inside it. */
+  function openTools(id: string) {
+    setToolsOpen(true);
+    pendingScroll.current = id;
   }
 
   function handleUsePasted(result: PasteParseResult) {
@@ -311,7 +381,8 @@ export default function App() {
     setDayNotice(
       `Loaded ${result.matchedCount} matched stop${result.matchedCount === 1 ? '' : 's'} from your paste.${uncoveredPart} Checked on ${formatDateLong(date)} — change the visit date if your day is a different date.`,
     );
-    // v3.3.1: glide down to the result summary (verdict + your day) once the new day has rendered.
+    // v3.4: reveal the result band, then glide down to the result summary.
+    setChecked(true);
     pendingScroll.current = 'your-day';
   }
 
@@ -388,7 +459,6 @@ export default function App() {
     setFixNotice(null);
     invalidateShare();
   }
-
   function applySuggestion(stopId: string, suggestion: SwapSuggestion) {
     const result = itinerary.results.find((item) => item.stop.id === stopId);
     if (!result) return;
@@ -658,6 +728,32 @@ export default function App() {
   const cautionCount = itinerary.counts.caution;
   const goCount = itinerary.counts.go;
 
+  // v3.4 — third cell of the first-fold row: one short live word from the rule engine.
+  let trioCheckText: string;
+  let trioCheckTone: TrioCheckTone;
+  if (stopCount === 0) {
+    trioCheckText = '—';
+    trioCheckTone = 'idle';
+  } else if (closedCount > 0) {
+    trioCheckText = `${closedCount} closed`;
+    trioCheckTone = 'bad';
+  } else if (cautionCount > 0) {
+    trioCheckText = `${cautionCount} to check`;
+    trioCheckTone = 'warn';
+  } else if (itinerary.overlaps.length > 0) {
+    trioCheckText = `${itinerary.overlaps.length} overlap${itinerary.overlaps.length === 1 ? '' : 's'}`;
+    trioCheckTone = 'bad';
+  } else if (itinerary.transferConflicts.length > 0) {
+    trioCheckText = `${itinerary.transferConflicts.length} tight`;
+    trioCheckTone = 'warn';
+  } else if (dataWarningCount > 0) {
+    trioCheckText = `${dataWarningCount} to verify`;
+    trioCheckTone = 'warn';
+  } else {
+    trioCheckText = 'All clear';
+    trioCheckTone = 'good';
+  }
+
   // v3.3.1 `Fix all` only appears when something can be repaired safely:
   // a schedule conflict (overlap / tight transfer) or a non-uncertain stop conflict
   // that has a verified place / time alternative. A stop that can only move to another
@@ -684,99 +780,144 @@ export default function App() {
   ).length;
 
   return (
-    <div className="app" id="top">
-      <a className="skip-link" href="#day">
+    <div className="app v34" id="top" data-checked={checked ? 'true' : 'false'}>
+      <a className="skip-link" href="#your-day">
         Skip to your day
       </a>
 
       <header className="site-header">
         <div className="container header-inner">
           <a className="brand" href="#top" title="Back to top">
-            <span className="brand-mark" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-                <path d="M3 8.6 6.4 12 13 4.6" />
-              </svg>
-            </span>
-            <span className="brand-text">
-              <span className="brand-name">
-                Korea <em>PlanCheck</em>
-              </span>
-              <span className="brand-sub">Seoul Live</span>
+            <span className="brand-name">
+              Korea <em>PlanCheck</em>
             </span>
           </a>
 
-          <nav className="site-nav" aria-label="Main">
-            <a href="#check">Check</a>
-            <a href="#for-hotels">For hotels</a>
-            <a href="#how-it-works">How it works</a>
-            <a href="#about">About</a>
-          </nav>
-
-          <div className="header-tools">
-            <button
-              type="button"
-              className="theme-toggle"
-              data-testid="theme-toggle"
-              aria-label={`Switch to ${themeTarget} theme`}
-              title={`Switch to ${themeTarget} theme`}
-              onClick={toggleTheme}
-            >
-              <ThemeIcon theme={theme} />
-            </button>
-            <details className="mobile-menu">
-              <summary aria-label="Open menu">Menu</summary>
-              <nav className="mobile-nav" aria-label="Mobile">
-                <a href="#check">Check</a>
-                <a href="#for-hotels">For hotels</a>
-                <a href="#how-it-works">How it works</a>
-                <a href="#about">About</a>
+          <details className="more-menu" data-testid="more-menu">
+            <summary>More</summary>
+            <div className="more-menu-panel">
+              <button
+                type="button"
+                className="theme-toggle"
+                data-testid="theme-toggle"
+                aria-label={`Switch to ${themeTarget} theme`}
+                title={`Switch to ${themeTarget} theme`}
+                onClick={toggleTheme}
+              >
+                <ThemeIcon theme={theme} />
+              </button>
+              <nav className="more-nav" aria-label="More">
+                <a
+                  href="#for-hotels"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openTools('for-hotels');
+                  }}
+                >
+                  For hotels
+                </a>
+                <a
+                  href="#how-it-works"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openTools('how-it-works');
+                  }}
+                >
+                  How it works
+                </a>
+                <a
+                  href="#about"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openTools('about');
+                  }}
+                >
+                  About
+                </a>
+                <a
+                  href="#share"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openTools('share');
+                  }}
+                >
+                  Share this day
+                </a>
               </nav>
-            </details>
-          </div>
+            </div>
+          </details>
         </div>
       </header>
 
       <main>
-        <section className="hero container" id="check" aria-labelledby="hero-title">
-          <div className="hero-copy">
-            <h1 id="hero-title">Will your Seoul day actually work?</h1>
-            <p className="lede">
-              Paste the day you already planned. We check official hours, holidays and transfer gaps — and fix
-              it without moving your locked bookings.
-            </p>
-            <p className="trust-strip">
-              Free · No login · No ads · {PLACES.length} verified Seoul places · Official source on every
-              verdict
-            </p>
-          </div>
+        {/* v3.4 first fold — three blocks only: headline + 3-cell row, black CTA + one line, evidence. */}
+        <section className="hero" id="check" aria-labelledby="hero-title">
+          <div className="container hero-inner">
+            <h1 id="hero-title">Is your Seoul day open?</h1>
 
-          <div className="hero-input">
-            <Composer
+            <DayTrio
               date={date}
-              dateLabel={formatDateLong(date)}
-              prevDateLabel={formatMonthDayWithWeekday(prevDate)}
+              stopCount={stopCount}
+              checkText={trioCheckText}
+              checkTone={trioCheckTone}
+              editorOpen={editorOpen}
               onDateChange={handleDateChange}
-              holidayToday={holidayToday ?? null}
-              holidayPrev={holidayPrev ?? null}
-              simulatePrevHoliday={simulatePrevHoliday}
-              onHolidayToggle={handleHolidayToggle}
-              holidayCovered={holidayCovered}
-              onClearDay={clearDay}
-              cityId={cityId}
-              onCityChange={setCityId}
-              onUsePasted={handleUsePasted}
-              onLoadPreset={loadPreset}
-              onAddPlace={addPlace}
-              usedPlaceIds={usedPlaceIds}
-              activePreset={demoKind}
+              onOpenEditor={openEditor}
+              onCheck={handleCheckMyDay}
             />
-            <p className="hero-hint" data-testid="demo-hint">
-              {heroHint}
-            </p>
+
+            <button
+              type="button"
+              className="v34-cta"
+              data-testid="check-my-day"
+              onClick={handleCheckMyDay}
+            >
+              Check my day
+            </button>
+            <p className="v34-micro">Free · No sign-up · Opens right away</p>
           </div>
         </section>
 
-        <section className="check-band" id="your-day" aria-label="Verdict and your day">
+        <section className="evidence container" aria-labelledby="evidence-title" data-testid="evidence">
+          <EvidenceCard onTry={handleEvidenceTry} />
+        </section>
+
+        <section
+          className="editor-shell container"
+          id="edit-day"
+          data-testid="editor"
+          aria-labelledby="editor-title"
+          hidden={!editorOpen}
+        >
+          <Composer
+            date={date}
+            dateLabel={formatDateLong(date)}
+            dateIso={formatDateISO(date)}
+            prevDateLabel={formatMonthDayWithWeekday(prevDate)}
+            onDateChange={handleDateChange}
+            holidayToday={holidayToday ?? null}
+            holidayPrev={holidayPrev ?? null}
+            simulatePrevHoliday={simulatePrevHoliday}
+            onHolidayToggle={handleHolidayToggle}
+            holidayCovered={holidayCovered}
+            onClearDay={clearDay}
+            cityId={cityId}
+            onCityChange={setCityId}
+            text={pasteText}
+            onTextChange={setPasteText}
+            result={pasteResult}
+            onCheck={handleCheckMyDay}
+            onClose={closeEditor}
+            onLoadPreset={loadPreset}
+            onAddPlace={addPlace}
+            usedPlaceIds={usedPlaceIds}
+            activePreset={demoKind}
+            hint={heroHint}
+          />
+          <PlacePicker usedPlaceIds={usedPlaceIds} onAdd={addPlace} />
+        </section>
+
+        <section className="check-band" id="your-day" aria-label="Verdict and your day" hidden={!checked}>
           {stopCount > 0 ? (
             <div className="summary-bar-wrap">
               <div className="container">
@@ -997,11 +1138,15 @@ export default function App() {
                   </p>
                 ) : null}
 
-                <p className="fix-bar-note">
-                  Locked stops never move. Time shift → unused verified alternative → day-move suggestion.
-                  Unresolved stays honest.
-                </p>
+                {cleanDay ? null : (
+                  <p className="fix-bar-note">
+                    Locked stops never move. Time shift → unused verified alternative → day-move suggestion.
+                    Unresolved stays honest.
+                  </p>
+                )}
               </div>
+              {/* v3.4 (GPT 79 P1-4): at most one optional partner link, only when the day passes. */}
+              <BookingCard itinerary={itinerary} />
             </div>
 
             <div className="day-col" id="day">
@@ -1015,6 +1160,12 @@ export default function App() {
                 </span>
               </div>
 
+              {sharedNotice ? (
+                <p className="day-notice shared-notice" role="status" data-testid="shared-notice">
+                  {sharedNotice}
+                </p>
+              ) : null}
+
               {dayNotice ? (
                 <p className="day-notice" role="status" data-testid="day-notice">
                   {dayNotice}
@@ -1023,7 +1174,7 @@ export default function App() {
 
               {itinerary.results.length === 0 ? (
                 <div className="empty-day">
-                  <p>Your day is empty. Paste a day above, add a verified place below, or load a real example.</p>
+                  <p>Your day is empty. Open the Stops cell, paste a day, add a verified place, or load a real example.</p>
                   <button type="button" className="btn btn-secondary btn-small" onClick={loadHolidayDemo}>
                     See a failing day →
                   </button>
@@ -1044,6 +1195,22 @@ export default function App() {
             <BeforeAfter records={records} statuses={statuses} onUndoLast={undoLastFix} />
           </div>
         </section>
+
+        {/* v3.4: everything that is not the first fold or the result is folded into this one closed block. */}
+        <details
+          className="more-tools"
+          data-testid="more-tools"
+          open={toolsOpen}
+          onToggle={(event) => {
+            const nowOpen = event.currentTarget.open;
+            if (nowOpen !== toolsOpen) setToolsOpen(nowOpen);
+          }}
+        >
+          <summary className="more-tools-summary">
+            <span className="more-tools-title">More about this tool</span>
+            <span className="more-tools-sub">Share · For hotels · How it works · Test results · About</span>
+          </summary>
+          <div className="more-tools-body">
 
         <section className="share-band" id="share" aria-label="Share this day">
           <div className="container share-inner">
@@ -1083,13 +1250,13 @@ export default function App() {
 
         <ForHotels shareUrl={liveShareUrl} onLoadConcierge={() => loadConciergeDemo({ scroll: true })} />
 
-        <PlacePicker usedPlaceIds={usedPlaceIds} onAdd={addPlace} />
-
         <EvaluationPanel />
 
         <HowItWorks />
 
         <About />
+          </div>
+        </details>
       </main>
 
       <footer className="site-footer">
@@ -1104,7 +1271,8 @@ export default function App() {
             link in each receipt before you go.
           </p>
           <p>
-            No AI at runtime · no external APIs · no affiliate or tracking links ·{' '}
+            No AI at runtime · no external APIs · no analytics · one optional partner link appears only after
+            your day passes, with the commission disclosed ·{' '}
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
               GitHub repository ↗
             </a>

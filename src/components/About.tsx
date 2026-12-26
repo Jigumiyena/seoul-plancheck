@@ -21,7 +21,8 @@ export function About() {
             <p>
               Korea PlanCheck is built by <strong>Korea Travel Hacks</strong> (Minwoo Jang, Seoul) — a free
               day checker, not a tour seller. Built for the AWS Amplify Your Ideas competition
-              (#commercial-potential). No ads, no affiliate links, no tracking.
+              (#commercial-potential). No ads, no analytics. One optional partner link appears only after
+              your day passes, with the commission disclosed.
             </p>
           </article>
           <article className="about-card">

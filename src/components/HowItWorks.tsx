@@ -62,10 +62,11 @@ export function HowItWorks() {
             </p>
           </div>
           <div>
-            <h3>No affiliate or tracking links</h3>
+            <h3>Partner links: optional and clearly marked</h3>
             <p>
-              Affiliate links are disabled by default in this build. It contains no affiliate, referral or
-              tracking links of any kind.
+              Booking links are off by default. When an affiliate link is enabled, at most one partner card
+              appears — only after your day passes with nothing left to fix — and it always says: “I may
+              earn a commission if you book through this link.” A closed or unfinished day never shows one.
             </p>
           </div>
           <div>
