@@ -215,6 +215,9 @@ every P0/P1 defect and adds the top product upgrades:
 
 ## What v3.4 changes — the ultra-simple first fold + one optional partner link
 
+**Live at <https://seoul-plancheck.amplify.app> — v3.4.0 deployed Dec 26, 2026 (deployment
+`av2ildwhbp`; GitHub `2264870`).**
+
 Reference: the `@nova_branding2016` slide 3 pattern (3 info cells in one row → one deep-black
 full-width CTA → one short line → one real proof card). The old first screen was not patched — it was
 rebuilt from scratch.
@@ -250,6 +253,13 @@ rebuilt from scratch.
   `oxlint` 0, `npm run build` + `verify:dist` 21/21, Playwright 390×844: console errors 0, axe-core 0
   violations (first fold · editor open · clean result + booking card · `#plan=` preloaded), no horizontal
   overflow. Screenshots: `downloads/plancheck_v34_local_top.png` · `…_result.png` · `…_preloaded.png`.
+- **Live v3.4.0 checks (2026-12-26)** — `verify:dist --live` 22/22 PASS (HTTP 200, `app-version=3.4.0`,
+  assets `index-DOWxOHkB.js` / `index-Bd6saYvJ.css`); Playwright 390×844 on the live URL: console
+  errors 0, failed requests 0, axe-core 0 violations (first fold · clean result + booking card),
+  no horizontal overflow; the clean Wednesday day shows the booking card with
+  `data-offer-mode="live"` and `href="https://klook.tpx.lt/EW2RJdCm"`, and the closed-day example
+  shows no card. Live screenshots: `downloads/plancheck_v34_live_top_2026-12-26.png` ·
+  `downloads/plancheck_v34_live_result_2026-12-26.png`.
 
 ## Measured evaluation (55 hand-verified itineraries)
 
