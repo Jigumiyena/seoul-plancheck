@@ -64,9 +64,9 @@ export function HowItWorks() {
           <div>
             <h3>Partner links: optional and clearly marked</h3>
             <p>
-              Booking links are off by default. When an affiliate link is enabled, at most one partner card
-              appears — only after your day passes with nothing left to fix — and it always says: “I may
-              earn a commission if you book through this link.” A closed or unfinished day never shows one.
+              At most one partner card can appear — only after your day passes with nothing left to fix —
+              and it always says: “I may earn a commission if you book through this link.” A closed or
+              unfinished day never shows one.
             </p>
           </div>
           <div>

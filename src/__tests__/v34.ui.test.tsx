@@ -434,11 +434,12 @@ describe('Korea PlanCheck v3.4 — GPT 79 P1-3 (#plan= pre-fill) & P1-4 (one con
 
     const card = screen.getByTestId('booking-card');
     expect(card).toHaveAttribute('data-offer', 'discover-seoul-pass');
-    expect(card).toHaveAttribute('data-offer-mode', 'test');
+    expect(card).toHaveAttribute('data-offer-mode', 'live');
     expect(card).toHaveTextContent('Discover Seoul Pass');
     expect(within(card).getAllByRole('heading', { level: 2 })).toHaveLength(1);
     const link = screen.getByTestId('booking-link');
-    expect(link).toHaveAttribute('href', 'https://example.com/korea-plancheck/offer/discover-seoul-pass?mode=test');
+    expect(link).toHaveAttribute('href', 'https://klook.tpx.lt/EW2RJdCm');
+    expect(link.getAttribute('href')).not.toContain('example.com');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
     expect(screen.getByTestId('booking-disclosure')).toHaveTextContent(BOOKING_DISCLOSURE);
@@ -455,6 +456,7 @@ describe('Korea PlanCheck v3.4 — GPT 79 P1-3 (#plan= pre-fill) & P1-4 (one con
     const holidays = buildHolidaySet(SAMPLE_DATE, false, '2027-01-05');
     const clean = checkItinerary(SAMPLE_STOPS, SAMPLE_DATE, holidays);
     expect(selectBookingOffer(clean)?.id).toBe('discover-seoul-pass');
+    expect(selectBookingOffer(clean)?.href).toBe('https://klook.tpx.lt/EW2RJdCm');
 
     const withDmz = {
       ...clean,
@@ -465,6 +467,7 @@ describe('Korea PlanCheck v3.4 — GPT 79 P1-3 (#plan= pre-fill) & P1-4 (one con
       ),
     };
     expect(selectBookingOffer(withDmz)?.id).toBe('dmz-tour');
+    expect(selectBookingOffer(withDmz)?.href).toBe('https://klook.tpx.lt/w3zc1rOg');
 
     const holidaysHoliday = buildHolidaySet(HOLIDAY_DEMO_DATE, false, '2027-03-01');
     const failing = checkItinerary(HOLIDAY_DEMO_STOPS, HOLIDAY_DEMO_DATE, holidaysHoliday);

@@ -213,7 +213,7 @@ every P0/P1 defect and adds the top product upgrades:
    **216 automated tests** (206 v3.3-suite + 10 new v3.3.1 helper/UI), `verify:dist` 21/21, axe-core
    0 violations at 390×844 light/dark and 1440 desktop. **Live at <https://seoul-plancheck.amplify.app> — deployed Dec 25, 2026 (deployment `8w8qt3h4xp`; GitHub `5f1d1cd`).**
 
-## What v3.4 changes — the ultra-simple first fold (**local draft only, NOT deployed**)
+## What v3.4 changes — the ultra-simple first fold + one optional partner link
 
 Reference: the `@nova_branding2016` slide 3 pattern (3 info cells in one row → one deep-black
 full-width CTA → one short line → one real proof card). The old first screen was not patched — it was
@@ -238,10 +238,14 @@ rebuilt from scratch.
 - **GPT 79 P1-4 conditional booking card** — at most ONE offer, only when the whole day passes with no
   closed / check-first stop, overlap, tight transfer or data note: **Discover Seoul Pass** (or a **DMZ
   Tour** when the day includes a DMZ stop). Any problem hides the card. It always carries
-  `I may earn a commission if you book through this link.` In this local draft the link is a **test
-  placeholder** (`https://example.com/…?mode=test`, `data-offer-mode="test"`) — replace it with the
-  verified partner product and get Minwoo's approval before any deploy. Footer / About / How-it-works
-  were reworded so the old "no affiliate links" promise no longer contradicts the card.
+  `I may earn a commission if you book through this link.` The links are live Klook partner links
+  issued through Travelpayouts (account 823983, Klook ticket #261703): **Discover Seoul Pass** →
+  `https://klook.tpx.lt/EW2RJdCm` (Klook activity 3819, `sub_id=plancheck_v34`); **DMZ Tour from
+  Seoul** → `https://klook.tpx.lt/w3zc1rOg` (Klook activity 216, `sub_id=dmz_reel_1`, the same link
+  as the Linktree DMZ button). Both resolved 302 → `affiliate.klook.com/redirect` → the right
+  `klook.com/en-US/activity/…` page with `aff_pid=823983` on 2026-12-26; `data-offer-mode="live"`.
+  Footer / About / How-it-works were reworded so the old "no affiliate links" promise no longer
+  contradicts the card.
 - **Checks** — `npm test` 216/216 (166 engine + eval + 50 UI incl. 18 new v3.4 UI), `npm run eval` 55/55,
   `oxlint` 0, `npm run build` + `verify:dist` 21/21, Playwright 390×844: console errors 0, axe-core 0
   violations (first fold · editor open · clean result + booking card · `#plan=` preloaded), no horizontal
@@ -459,7 +463,7 @@ React 19 + Vite 8 + TypeScript 7 (static SPA, no backend)
 | Map SDK / Places API | $0 | No — plain map search links, shown as **Open map ↗** |
 | Custom domain / Route 53 | $0 | No — `https://seoul-plancheck.amplify.app` |
 | S3 / CloudFront / Lambda / SES / CloudWatch | $0 | No |
-| Affiliate or tracking links | $0 | No — **disabled by default** |
+| Affiliate or tracking links | $0 | One optional partner link (Klook via Travelpayouts) — shown only after a day passes, commission disclosed |
 
 Details and Free plan notes: [`docs/costs.md`](docs/costs.md).
 
@@ -511,8 +515,9 @@ for the CDN cache/purge behaviour. Read the notes in
 - Category: **`#commercial-potential`** — a free safety check for travellers, plus a **concierge
   workflow for hotel & guesthouse teams** (load a guest's draft → lock the confirmed reservation →
   one-tap Fix my day → share the `#plan=` link with zero login). This is an **honest commercial
-  hypothesis / pilot workflow**, not revenue: there are no paying customers yet. Affiliate links are
-  intentionally **off** in this build.
+  hypothesis / pilot workflow**, not revenue: there are no paying customers yet. The only partner
+  link is the one optional Klook card that appears after a day passes, with the commission
+  disclosed.
 - Demo video and the AWS Builder Center article are prepared separately and **not submitted** as
   of this commit.
 - Built for the **AWS Amplify Your Ideas** competition. Not affiliated with any venue.

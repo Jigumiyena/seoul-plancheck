@@ -1,15 +1,17 @@
 /**
  * v3.4 — GPT 79 P1-4: ONE conditional booking card on the result screen.
  *
- * ⚠ LOCAL DRAFT ONLY — DO NOT DEPLOY THIS BUILD AS-IS.
- * Every href below is a placeholder test URL (example.com). Before this card can
- * go live, Minwoo must confirm the exact partner product, its link and the
- * disclosure wording:
- *   1) replace the href with the verified partner product page (Klook / Travelpayouts)
- *   2) confirm the product is still on sale for the selected month (e.g. a pass
- *      or tour that covers a closed attraction must never be recommended)
- *   3) check the footer / About / How-it-works copy still matches (it does in v3.4:
- *      "optional partner link after a day passes, commission disclosed")
+ * LIVE partner links (verified 2026-12-26 · Travelpayouts 823983 · Klook · ticket #261703,
+ * Instagram project 618940):
+ *   - DMZ Tour from Seoul    → https://klook.tpx.lt/w3zc1rOg
+ *     (Klook activity 216 · sub_id dmz_reel_1 · the same link as the Linktree DMZ button)
+ *   - Discover Seoul Pass    → https://klook.tpx.lt/EW2RJdCm
+ *     (Klook activity 3819 · sub_id plancheck_v34 · issued for PlanCheck 2026-12-26)
+ * Both short links resolve (302 → affiliate.klook.com/redirect → klook.com/en-US/activity/…)
+ * with Travelpayouts affiliate parameters (aff_pid=823983) attached. Never swap in an
+ * unverified URL — this card is allowed to appear only after a day passes (selectBookingOffer).
+ *
+ * The card always carries the one-line commission disclosure (BOOKING_DISCLOSURE).
  *
  * GPT 79 rules baked into selectBookingOffer():
  *   - a day that passes → show the ONE relevant product
@@ -19,7 +21,7 @@
 
 import type { ItineraryCheckResult } from '../engine/types';
 
-export const BOOKING_OFFER_MODE: 'test' | 'live' = 'test';
+export const BOOKING_OFFER_MODE: 'test' | 'live' = 'live';
 export const BOOKING_CARD_ENABLED = true;
 export const BOOKING_DISCLOSURE = 'I may earn a commission if you book through this link.';
 
@@ -41,7 +43,7 @@ export const BOOKING_OFFERS: Record<BookingOfferId, BookingOffer> = {
     title: 'DMZ Tour from Seoul',
     body: 'Your DMZ stop fits this day. Check the dates and pickup points before you book.',
     cta: 'See DMZ tour dates ↗',
-    href: 'https://example.com/korea-plancheck/offer/dmz-tour?mode=test',
+    href: 'https://klook.tpx.lt/w3zc1rOg',
   },
   'discover-seoul-pass': {
     id: 'discover-seoul-pass',
@@ -49,7 +51,7 @@ export const BOOKING_OFFERS: Record<BookingOfferId, BookingOffer> = {
     title: 'Discover Seoul Pass',
     body: 'This day checks out. If you want tickets for the palaces and more, compare the pass for your date.',
     cta: 'See pass options for your date ↗',
-    href: 'https://example.com/korea-plancheck/offer/discover-seoul-pass?mode=test',
+    href: 'https://klook.tpx.lt/EW2RJdCm',
   },
 };
 
